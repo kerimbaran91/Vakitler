@@ -122,7 +122,7 @@ class CompactView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(L.upper(L.t('next')), style: manrope(9.5, w: 700, color: gold, ls: L.rtl ? 0 : 2)),
+                  Text(L.upper(L.t('next')), style: manrope(L.rtl ? 12 : 9.5, w: 700, color: gold, ls: L.rtl ? 0 : 2)),
                   const SizedBox(height: 2),
                   Text('$label · ${Prayer.hm(s.nextT)}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: marcellus(L.rtl ? 16 : 17)),
@@ -230,7 +230,7 @@ class _BigViewState extends State<BigView> with SingleTickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Muslimgemeinde Vilsbiburg e.V.', textAlign: TextAlign.center, style: marcellus(16, ls: 1)),
+              Text('Muslimgemeinde Vilsbiburg e.V.', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: marcellus(16, ls: 1)),
               Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text('${L.t('title')} · ${L.t('city')}', textAlign: TextAlign.center, style: manrope(12.5, color: muted)),
@@ -285,7 +285,7 @@ class _BigViewState extends State<BigView> with SingleTickerProviderStateMixin {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const PulseDot(),
               const SizedBox(width: 8),
-              Text(L.upper(L.t('next')), style: manrope(11, w: 700, color: gold, ls: L.rtl ? 0 : 2.4)),
+              Text(L.upper(L.t('next')), style: manrope(L.rtl ? 14 : 11, w: 700, color: gold, ls: L.rtl ? 0 : 2.4)),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -336,7 +336,7 @@ class _BigViewState extends State<BigView> with SingleTickerProviderStateMixin {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(L.t(k), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: manrope(11.5, w: 600, color: active ? gold : muted)),
+                style: manrope(L.rtl ? 13.5 : 11.5, w: 600, color: active ? gold : muted)),
           ),
           Text(Prayer.hm(s.today[k]!), style: manrope(18, w: 700)),
         ]),

@@ -14,7 +14,7 @@ import 'prayer.dart';
 import 'version.dart';
 
 const compactSize = Size(380, 178);
-const bigSize = Size(440, 760);
+const bigSize = Size(440, 700);
 const appName = 'NamazVakitleri';
 const repo = 'kerimbaran91/Vakitler';
 

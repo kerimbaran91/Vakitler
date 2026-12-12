@@ -72,7 +72,7 @@ class _DailyCardState extends State<DailyCard> {
               Container(width: 22, height: 1, color: gold.withValues(alpha: 0.5)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(L.t(widget.kickerKey), style: manrope(11, w: 700, color: gold, ls: lang == 'ar' ? 0 : 2.4)),
+                child: Text(L.t(widget.kickerKey), style: manrope(lang == 'ar' ? 14 : 11, w: 700, color: gold, ls: lang == 'ar' ? 0 : 2.4)),
               ),
               Container(width: 22, height: 1, color: gold.withValues(alpha: 0.5)),
             ]),
