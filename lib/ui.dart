@@ -107,7 +107,7 @@ class _ScreenState extends State<Screen> {
         child: GestureDetector(
           onDoubleTap: () => Win.setFull(!Win.full.value),
           child: Scaffold(
-            body: Stack(children: [
+            body: Stack(fit: StackFit.expand, children: [
               const Positioned.fill(child: BrandBackground()),
               Positioned.fill(
                 child: FittedBox(
