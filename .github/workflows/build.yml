@@ -25,7 +25,7 @@ jobs:
         run: |
           flutter --version
           flutter create --platforms=windows --org de.merkezcamii --project-name vakitler .
-          rm -rf test
+          rm -f test/widget_test.dart
           python tool/patch_windows.py
 
       - name: Kontrol ve derleme
@@ -35,6 +35,8 @@ jobs:
           mkdir -p out
           flutter pub get 2>&1 | tee out/build-log.txt
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee -a out/build-log.txt
+          flutter test --update-goldens 2>&1 | tee out/test-log.txt || true
+          cp test/ekran_test.png out/ 2>/dev/null || true
           flutter build windows --release 2>&1 | tee -a out/build-log.txt
 
       - name: Kurulum dosyası
