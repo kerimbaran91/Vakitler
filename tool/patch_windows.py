@@ -15,7 +15,7 @@ sub('CMakeLists.txt', 'set(BINARY_NAME "vakitler")', 'set(BINARY_NAME "NamazVaki
 # Fenstertitel, Startgröße, nur ein Programm gleichzeitig
 main = (W / 'runner/main.cpp').read_text(encoding='utf-8')
 main = main.replace('L"vakitler"', 'L"Namaz Vakitleri"')
-main = re.sub(r'Win32Window::Size size\(\d+, \d+\);', 'Win32Window::Size size(380, 178);', main)
+main = re.sub(r'Win32Window::Size size\(\d+, \d+\);', 'Win32Window::Size size(1280, 720);', main)
 main = main.replace('_In_ wchar_t *command_line, _In_ int show_command) {', '''_In_ wchar_t *command_line, _In_ int show_command) {
   // Läuft das Programm schon? Dann nur das vorhandene Fenster zeigen.
   ::CreateMutexW(nullptr, TRUE, L"NamazVakitleri_SingleInstance");
@@ -27,6 +27,8 @@ main = main.replace('_In_ wchar_t *command_line, _In_ int show_command) {', '''_
     }
     return EXIT_SUCCESS;
   }
+  // Bildschirm und PC wach halten, solange das Programm läuft (Moschee-Bildschirm)
+  ::SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
 ''', 1)
 assert 'NamazVakitleri_SingleInstance' in main and 'L"Namaz Vakitleri"' in main
 (W / 'runner/main.cpp').write_text(main, encoding='utf-8')

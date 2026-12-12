@@ -66,10 +66,9 @@ jobs:
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
           }
-          Shot "kucuk_tr" @("--lang=tr", "--small")
-          Shot "buyuk_tr" @("--lang=tr", "--big")
-          Shot "buyuk_de" @("--lang=de", "--big")
-          Shot "buyuk_ar" @("--lang=ar", "--big")
+          Shot "ekran_tr" @("--lang=tr")
+          Shot "ekran_de" @("--lang=de")
+          Shot "ekran_ar" @("--lang=ar")
           Get-Content out\shots.txt
 
       - name: Sonucu build-windows dalına yaz

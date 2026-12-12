@@ -13,8 +13,6 @@ import 'i18n.dart';
 import 'prayer.dart';
 import 'version.dart';
 
-const compactSize = Size(380, 178);
-const bigSize = Size(440, 700);
 const appName = 'NamazVakitleri';
 const repo = 'kerimbaran91/Vakitler';
 
@@ -28,20 +26,6 @@ class Prefs {
 
   static bool get autoUpdate => p.getBool('autoUpdate') ?? true;
   static set autoUpdate(bool v) => p.setBool('autoUpdate', v);
-  static bool get onTop => p.getBool('onTop') ?? false;
-  static set onTop(bool v) => p.setBool('onTop', v);
-  static bool get compact => p.getBool('compact') ?? true;
-  static set compact(bool v) => p.setBool('compact', v);
-  static Offset? pos(String mode) {
-    final x = p.getDouble('${mode}X'), y = p.getDouble('${mode}Y');
-    return x == null || y == null ? null : Offset(x, y);
-  }
-
-  static void setPos(String mode, Offset o) {
-    p.setDouble('${mode}X', o.dx);
-    p.setDouble('${mode}Y', o.dy);
-  }
-
   static Future<void> setLangSilent(String c) async {
     L.lang.value = c;
     await p.setString('lang', c);
@@ -54,19 +38,17 @@ class Prefs {
   }
 }
 
-/// Fenster: kleine Box oder großes Fenster. Schließen = verstecken.
+/// Fenster: immer Vollbild (Moschee-Bildschirm). Esc = Vollbild verlassen.
 class Win with WindowListener {
   static final i = Win();
-  static final compact = ValueNotifier<bool>(true);
-  bool _moving = false;
+  static final full = ValueNotifier<bool>(true);
 
-  static Future<void> init({required bool autostart}) async {
+  static Future<void> init() async {
     await windowManager.ensureInitialized();
-    compact.value = autostart ? true : Prefs.compact;
-    final opts = WindowOptions(
-      size: compact.value ? compactSize : bigSize,
-      backgroundColor: const Color(0xFF06140F),
-      skipTaskbar: compact.value,
+    const opts = WindowOptions(
+      size: Size(1280, 720),
+      center: true,
+      backgroundColor: Color(0xFF06140F),
       titleBarStyle: TitleBarStyle.hidden,
       windowButtonVisibility: false,
       title: 'Namaz Vakitleri',
@@ -74,68 +56,42 @@ class Win with WindowListener {
     windowManager.addListener(i);
     await windowManager.waitUntilReadyToShow(opts, () async {
       await windowManager.setPreventClose(true);
-      await windowManager.setResizable(false);
-      await windowManager.setMaximizable(false);
-      await windowManager.setAlwaysOnTop(Prefs.onTop);
-      await i._place();
       await windowManager.show();
-      if (!autostart) await windowManager.focus();
+      await windowManager.setFullScreen(true);
+      await windowManager.focus();
     });
   }
 
-  String get _mode => compact.value ? 'compact' : 'big';
-
-  Future<void> _place() async {
-    _moving = true;
-    final saved = Prefs.pos(_mode);
-    if (saved != null && await _onScreen(saved)) {
-      await windowManager.setPosition(saved);
-    } else {
-      await windowManager.setAlignment(compact.value ? Alignment.bottomRight : Alignment.center);
+  static Future<void> setFull(bool v) async {
+    full.value = v;
+    if (!await windowManager.isVisible()) await windowManager.show();
+    await windowManager.setFullScreen(v);
+    if (!v) {
+      await windowManager.setSize(const Size(1280, 720));
+      await windowManager.center();
     }
-    _moving = false;
-  }
-
-  /// Gespeicherte Position nur benutzen, wenn sie auf einem Bildschirm liegt.
-  Future<bool> _onScreen(Offset o) async {
-    // Grober Schutz gegen Positionen weit außerhalb (z. B. nach Monitorwechsel)
-    return o.dx > -200 && o.dy > -50 && o.dx < 7000 && o.dy < 4000;
-  }
-
-  static Future<void> setCompact(bool v) async {
-    compact.value = v;
-    Prefs.compact = v;
-    i._moving = true;
-    await windowManager.setSkipTaskbar(v);
-    await windowManager.setSize(v ? compactSize : bigSize);
-    await i._place();
-    await windowManager.show();
     await windowManager.focus();
     await Tray.refresh();
   }
 
-  static Future<void> toggleVisible() async {
-    if (await windowManager.isVisible() && !await windowManager.isMinimized()) {
-      await windowManager.hide();
-    } else {
-      await windowManager.show();
-      await windowManager.focus();
-    }
-  }
+  static Future<void> showFull() => setFull(true);
 
-  static Future<void> setOnTop(bool v) async {
-    Prefs.onTop = v;
-    await windowManager.setAlwaysOnTop(v);
-    await Tray.refresh();
+  @override
+  void onWindowClose() async {
+    // Nicht beenden – der Bildschirm in der Moschee soll weiterlaufen.
+    await setFull(true);
   }
 
   @override
-  void onWindowClose() => windowManager.hide();
+  void onWindowLeaveFullScreen() {
+    full.value = false;
+    Tray.refresh();
+  }
 
   @override
-  void onWindowMoved() async {
-    if (_moving) return;
-    Prefs.setPos(_mode, await windowManager.getPosition());
+  void onWindowEnterFullScreen() {
+    full.value = true;
+    Tray.refresh();
   }
 }
 
@@ -192,15 +148,13 @@ class Tray with TrayListener {
   static Future<void> refresh() async {
     final auto = await Autostart.enabled();
     final menu = Menu(items: [
-      MenuItem(key: 'show', label: L.t('show')),
-      MenuItem(key: 'mode', label: Win.compact.value ? L.t('big') : L.t('compact')),
+      MenuItem(key: 'full', label: L.t('fullscreen')),
       MenuItem.separator(),
       MenuItem(key: 'lang_tr', label: 'Türkçe${L.code == 'tr' ? '  ✓' : ''}'),
       MenuItem(key: 'lang_de', label: 'Deutsch${L.code == 'de' ? '  ✓' : ''}'),
       MenuItem(key: 'lang_ar', label: 'العربية${L.code == 'ar' ? '  ✓' : ''}'),
       MenuItem.separator(),
       MenuItem(key: 'auto', label: '${L.t('autostart')}${auto ? '  ✓' : ''}'),
-      MenuItem(key: 'top', label: '${L.t('ontop')}${Prefs.onTop ? '  ✓' : ''}'),
       MenuItem(key: 'upd', label: '${L.t('autoupdate')}${Prefs.autoUpdate ? '  ✓' : ''}'),
       MenuItem(key: 'ver', label: '${L.t('version')} $appVersion', disabled: true),
       MenuItem.separator(),
@@ -213,7 +167,7 @@ class Tray with TrayListener {
   }
 
   @override
-  void onTrayIconMouseDown() => Win.toggleVisible();
+  void onTrayIconMouseDown() => Win.showFull();
 
   @override
   void onTrayIconRightMouseDown() => trayManager.popUpContextMenu();
@@ -221,19 +175,14 @@ class Tray with TrayListener {
   @override
   void onTrayMenuItemClick(MenuItem item) async {
     switch (item.key) {
-      case 'show':
-        await windowManager.show();
-        await windowManager.focus();
-      case 'mode':
-        await Win.setCompact(!Win.compact.value);
+      case 'full':
+        await Win.showFull();
       case 'lang_tr':
       case 'lang_de':
       case 'lang_ar':
         await Prefs.setLang(item.key!.substring(5));
       case 'auto':
         await Autostart.set(!await Autostart.enabled());
-      case 'top':
-        await Win.setOnTop(!Prefs.onTop);
       case 'upd':
         Prefs.autoUpdate = !Prefs.autoUpdate;
         await refresh();

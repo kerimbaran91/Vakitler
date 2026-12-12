@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:flutter/services.dart';
 
 import 'brand.dart';
 import 'daily.dart';
@@ -10,7 +10,9 @@ import 'i18n.dart';
 import 'prayer.dart';
 import 'services.dart';
 import 'theme.dart';
-import 'version.dart';
+
+/// Entwurfsgröße: Full-HD. Alles wird passend zum Bildschirm skaliert.
+const designW = 1920.0, designH = 1080.0;
 
 class VakitApp extends StatelessWidget {
   const VakitApp({super.key});
@@ -26,484 +28,318 @@ class VakitApp extends StatelessWidget {
             scaffoldBackgroundColor: bg,
             fontFamily: 'Manrope',
             colorScheme: const ColorScheme.dark(primary: gold, surface: bg2),
-            scrollbarTheme: ScrollbarThemeData(
-              thumbColor: WidgetStatePropertyAll(gold.withValues(alpha: 0.35)),
-              thickness: const WidgetStatePropertyAll(5),
-              radius: const Radius.circular(4),
-            ),
           ),
           builder: (ctx, child) => Directionality(
             textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
             child: child!,
           ),
-          home: const Home(),
+          home: const Screen(),
         ),
       );
 }
 
-class Home extends StatefulWidget {
-  const Home({super.key});
+class Screen extends StatefulWidget {
+  const Screen({super.key});
   @override
-  State<Home> createState() => _HomeState();
+  State<Screen> createState() => _ScreenState();
 }
 
-class _HomeState extends State<Home> {
-  Timer? timer;
+class _ScreenState extends State<Screen> {
+  Timer? timer, mouseTimer;
+  bool cursorHidden = false;
+  bool showAyet = true;
+  int tick = 0;
+  final focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        tick++;
+        // Ayet und Hadis wechseln sich alle 45 Sekunden ab
+        if (tick % 45 == 0) showAyet = !showAyet;
+      });
+    });
+    _wakeMouse();
+  }
+
+  void _wakeMouse() {
+    mouseTimer?.cancel();
+    if (cursorHidden) setState(() => cursorHidden = false);
+    mouseTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => cursorHidden = true);
     });
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    mouseTimer?.cancel();
+    focus.dispose();
     super.dispose();
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.escape) {
+      Win.setFull(false);
+      return KeyEventResult.handled;
+    }
+    if (e.logicalKey == LogicalKeyboardKey.f11) {
+      Win.setFull(!Win.full.value);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Prayer.status();
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(border: Border.all(color: gold.withValues(alpha: 0.28))),
-        child: Stack(children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: Win.compact,
-            builder: (_, c, __) => Stack(children: [
-              Positioned.fill(child: BrandBackground(animate: !c)),
-              c ? CompactView(s: s) : BigView(s: s),
+    return Focus(
+      focusNode: focus,
+      autofocus: true,
+      onKeyEvent: _key,
+      child: MouseRegion(
+        cursor: cursorHidden ? SystemMouseCursors.none : SystemMouseCursors.basic,
+        onHover: (_) => _wakeMouse(),
+        child: GestureDetector(
+          onDoubleTap: () => Win.setFull(!Win.full.value),
+          child: Scaffold(
+            body: Stack(children: [
+              const Positioned.fill(child: BrandBackground()),
+              Positioned.fill(
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(width: designW, height: designH, child: _layout(s)),
+                ),
+              ),
+              ValueListenableBuilder<String?>(
+                valueListenable: Updater.status,
+                builder: (_, msg, __) => msg == null
+                    ? const SizedBox.shrink()
+                    : Positioned.fill(
+                        child: Container(
+                          color: bg.withValues(alpha: 0.92),
+                          alignment: Alignment.center,
+                          child: Text(msg, style: manrope(28, w: 600)),
+                        ),
+                      ),
+              ),
             ]),
           ),
-          ValueListenableBuilder<String?>(
-            valueListenable: Updater.status,
-            builder: (_, msg, __) => msg == null
-                ? const SizedBox.shrink()
-                : Positioned.fill(
-                    child: Container(
-                      color: bg.withValues(alpha: 0.92),
-                      alignment: Alignment.center,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: gold, strokeWidth: 2.5)),
-                        const SizedBox(height: 14),
-                        Text(msg, style: manrope(14, w: 600)),
-                      ]),
-                    ),
-                  ),
-          ),
-        ]),
+        ),
       ),
     );
   }
-}
 
-// ---------------- Kleine Box ----------------
-
-class CompactView extends StatelessWidget {
-  final Status s;
-  const CompactView({super.key, required this.s});
-
-  @override
-  Widget build(BuildContext context) {
-    final keys = Prayer.keys;
-    final label = '${L.t(s.nextKey)}${s.tomorrow ? ' · ${L.t('tomorrow')}' : ''}';
-    return DragToMoveArea(
-      child: GestureDetector(
-        onDoubleTap: () => Win.setCompact(false),
-        child: Container(
-          color: Colors.transparent,
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Column(children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const SizedBox(width: 54, child: AnimatedLogo(t: 10000)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(L.upper(L.t('next')), style: manrope(L.rtl ? 12 : 9.5, w: 700, color: gold, ls: L.rtl ? 0 : 2)),
-                  const SizedBox(height: 2),
-                  Text('$label · ${Prayer.hm(s.nextT)}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: marcellus(L.rtl ? 16 : 17)),
-                  _clock(s.clock, 30),
-                ]),
-              ),
-              Column(children: [
-                _winBtn(Ic.expand, () => Win.setCompact(false)),
-                const SizedBox(height: 4),
-                _winBtn(Ic.minimize, () => windowManager.hide()),
-              ]),
-            ]),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: line),
-                  borderRadius: BorderRadius.circular(12),
-                  color: bg.withValues(alpha: 0.5),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Row(children: [
-                  for (var i = 0; i < 6; i++) ...[
-                    Expanded(child: _miniCell(keys[i], i)),
-                    if (i < 5) Container(width: 1, color: line),
-                  ],
-                ]),
-              ),
+  Widget _layout(Status s) => Padding(
+        padding: const EdgeInsets.fromLTRB(70, 44, 70, 30),
+        child: Column(children: [
+          SizedBox(height: 150, child: _header(s)),
+          const SizedBox(height: 22),
+          Container(
+            height: 1.5,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(colors: [Colors.transparent, gold, Colors.transparent]),
             ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _miniCell(String k, int i) {
-    final past = i < s.curIdx || (i == s.curIdx && k == 'gunes');
-    final active = i == s.curIdx && k != 'gunes';
-    return Opacity(
-      opacity: past ? 0.45 : 1,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: active
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [gold.withValues(alpha: 0.24), gold.withValues(alpha: 0.06)])
-              : null,
-        ),
-        alignment: Alignment.center,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(_short(k), maxLines: 1, overflow: TextOverflow.fade, softWrap: false,
-              style: manrope(9.5, w: 600, color: active ? gold : muted)),
-          Text(Prayer.hm(s.today[k]!), style: manrope(13, w: 700)),
-        ]),
-      ),
-    );
-  }
-
-  String _short(String k) => (L.code == 'de' && k == 'gunes') ? 'Sonne' : L.t(k);
-}
-
-// ---------------- Großes Fenster ----------------
-
-class BigView extends StatefulWidget {
-  final Status s;
-  const BigView({super.key, required this.s});
-  @override
-  State<BigView> createState() => _BigViewState();
-}
-
-class _BigViewState extends State<BigView> with SingleTickerProviderStateMixin {
-  late final AnimationController logo =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..forward();
-  final scroll = ScrollController();
-  bool settings = false;
-
-  @override
-  void dispose() {
-    logo.dispose();
-    scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.s;
-    final a = Daily.todayAyet(), h = Daily.todayHadis();
-    return Column(children: [
-      _titleBar(),
-      Expanded(
-        child: Scrollbar(
-          controller: scroll,
-          child: ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-            children: [
-              if (settings) const SettingsCard(),
-              Text('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: amiri(17)),
-              const SizedBox(height: 6),
-              Center(
-                child: SizedBox(
-                  width: 112,
-                  child: AnimatedBuilder(animation: logo, builder: (_, __) => AnimatedLogo(t: logo.value * 2200)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('Muslimgemeinde Vilsbiburg e.V.', textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: marcellus(16, ls: 1)),
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text('${L.t('title')} · ${L.t('city')}', textAlign: TextAlign.center, style: manrope(12.5, color: muted)),
-              ),
-              const SizedBox(height: 10),
-              Center(child: goldDivider()),
-              const SizedBox(height: 14),
-              _timesCard(s),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(L.t('note'), textAlign: TextAlign.center, style: manrope(10.5, color: muted)),
-              ),
-              if (a != null) ...[const SizedBox(height: 16), DailyCard(kickerKey: 'ayet', item: a)],
-              if (h != null) ...[const SizedBox(height: 12), DailyCard(kickerKey: 'hadis', item: h)],
-            ],
           ),
+          const SizedBox(height: 34),
+          SizedBox(
+            height: 450,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(flex: 9, child: _nextCard(s)),
+              const SizedBox(width: 36),
+              Expanded(flex: 11, child: _dailyCard()),
+            ]),
+          ),
+          const SizedBox(height: 34),
+          Expanded(child: _times(s)),
+          const SizedBox(height: 18),
+          ValueListenableBuilder<bool>(
+            valueListenable: Win.full,
+            builder: (_, full, __) => Text(
+              full ? L.t('note') : '${L.t('note')}   ·   ${L.t('escHint')}',
+              textAlign: TextAlign.center,
+              style: manrope(19, color: muted),
+            ),
+          ),
+        ]),
+      );
+
+  // ---------- Kopfzeile ----------
+  Widget _header(Status s) {
+    final b = s.berlin;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Row(children: [
+      const SizedBox(width: 150, child: AnimatedLogo(t: 10000)),
+      const SizedBox(width: 30),
+      Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ', style: amiri(30)),
+            const SizedBox(height: 4),
+            Text('Muslimgemeinde Vilsbiburg e.V.',
+                textDirection: TextDirection.ltr, style: marcellus(46, ls: 1.2)),
+            const SizedBox(height: 2),
+            Text('Merkez Camii · ${L.t('title')}', style: manrope(L.rtl ? 28 : 24, w: 600, color: gold)),
+          ],
         ),
+      ),
+      Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text('${two(b.hour)}:${two(b.minute)}',
+              textDirection: TextDirection.ltr,
+              style: manrope(92, w: 700, ls: 2, height: 1.0)
+                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+          const SizedBox(height: 8),
+          Text(L.miladi(b), style: manrope(L.rtl ? 28 : 26, w: 600)),
+          Text(L.hicri(b), style: manrope(L.rtl ? 28 : 24, color: gold)),
+        ],
       ),
     ]);
   }
 
-  Widget _titleBar() => SizedBox(
-        height: 42,
-        child: Row(children: [
-          Expanded(
-            child: DragToMoveArea(
-              child: Container(
-                color: Colors.transparent,
-                padding: const EdgeInsetsDirectional.only(start: 14),
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(L.t('title'), style: manrope(12, w: 600, color: muted)),
-              ),
-            ),
-          ),
-          _winBtn(Ic.gear, () => setState(() => settings = !settings), active: settings),
-          _winBtn(Ic.shrink, () => Win.setCompact(true)),
-          _winBtn(Ic.minimize, () => windowManager.hide()),
-          _winBtn(Ic.close, () => windowManager.hide()),
-          const SizedBox(width: 6),
-        ]),
-      );
-
-  Widget _timesCard(Status s) {
-    final keys = Prayer.keys;
+  // ---------- Nächstes Gebet ----------
+  Widget _nextCard(Status s) {
     final label = '${L.t(s.nextKey)}${s.tomorrow ? ' · ${L.t('tomorrow')}' : ''}';
     return glassBox(
-      r: 22,
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
-          child: Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const PulseDot(),
-              const SizedBox(width: 8),
-              Text(L.upper(L.t('next')), style: manrope(L.rtl ? 14 : 11, w: 700, color: gold, ls: L.rtl ? 0 : 2.4)),
-            ]),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('$label · ${Prayer.hm(s.nextT)}', style: marcellus(20)),
-            ),
-            _clock(s.clock, 40),
-            const SizedBox(height: 4),
-            Row(children: [
-              Expanded(child: Text(L.miladi(s.berlin), style: manrope(11.5, color: muted))),
-              Text(L.hicri(s.berlin), style: manrope(11.5, color: muted)),
-            ]),
-          ]),
-        ),
-        Container(height: 1, color: line),
-        for (var row = 0; row < 2; row++) ...[
-          IntrinsicHeight(
-            child: Row(children: [
-              for (var col = 0; col < 3; col++) ...[
-                Expanded(child: _cell(keys[row * 3 + col], s, row * 3 + col)),
-                if (col < 2) Container(width: 1, color: line),
-              ],
-            ]),
+      r: 36,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const _PulseDot(size: 30),
+          const SizedBox(width: 14),
+          Text(L.upper(L.t('next')), style: manrope(L.rtl ? 38 : 30, w: 700, color: gold, ls: L.rtl ? 0 : 6)),
+        ]),
+        const SizedBox(height: 18),
+        Text('$label  ·  ${Prayer.hm(s.nextT)}', style: marcellus(L.rtl ? 60 : 62)),
+        const SizedBox(height: 6),
+        ShaderMask(
+          shaderCallback: (r) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Colors.white, gold],
+          ).createShader(r),
+          child: Text(
+            s.clock,
+            textDirection: TextDirection.ltr,
+            style: manrope(158, w: 700, color: Colors.white, ls: 4, height: 1.1)
+                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
-          if (row == 0) Container(height: 1, color: line),
-        ],
+        ),
+        Text(L.t('left'), style: manrope(L.rtl ? 32 : 28, w: 600, color: muted)),
       ]),
     );
   }
 
+  // ---------- Ayet / Hadis ----------
+  Widget _dailyCard() {
+    final it = showAyet ? (Daily.todayAyet() ?? Daily.todayHadis()) : (Daily.todayHadis() ?? Daily.todayAyet());
+    if (it == null) return const SizedBox.shrink();
+    final kicker = L.t(showAyet ? 'ayet' : 'hadis');
+    final txt = it.text(L.code);
+    return glassBox(
+      r: 36,
+      padding: const EdgeInsets.fromLTRB(44, 30, 44, 26),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 900),
+        child: LayoutBuilder(
+          key: ValueKey('${L.code}$showAyet${it.src('tr')}'),
+          builder: (_, c) => FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: SizedBox(
+              width: c.maxWidth,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(width: 50, height: 2, color: gold.withValues(alpha: 0.5)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Text(kicker, style: manrope(L.rtl ? 36 : 28, w: 700, color: gold, ls: L.rtl ? 0 : 5)),
+                  ),
+                  Container(width: 50, height: 2, color: gold.withValues(alpha: 0.5)),
+                ]),
+                if (it.ar.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text(it.ar,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: amiri(L.rtl ? 50 : 42).copyWith(height: 1.65)),
+                ],
+                if (txt.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(txt, textAlign: TextAlign.center, style: manrope(31, color: textC.withValues(alpha: 0.9), height: 1.45)),
+                ],
+                const SizedBox(height: 16),
+                Text(it.src(L.code), textAlign: TextAlign.center, style: manrope(L.rtl ? 28 : 23, w: 600, color: muted)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------- Sechs Gebetszeiten ----------
+  Widget _times(Status s) => Row(children: [
+        for (var i = 0; i < 6; i++) ...[
+          Expanded(child: _cell(Prayer.keys[i], s, i)),
+          if (i < 5) const SizedBox(width: 22),
+        ],
+      ]);
+
   Widget _cell(String k, Status s, int i) {
     final past = i < s.curIdx || (i == s.curIdx && k == 'gunes');
     final active = i == s.curIdx && k != 'gunes';
-    return Opacity(
-      opacity: past ? 0.42 : 1,
+    final isNext = k == s.nextKey && !s.tomorrow;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 600),
+      opacity: past ? 0.45 : 1,
       child: Container(
         decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: active ? gold : (isNext ? gold.withValues(alpha: 0.55) : line), width: active ? 3 : 1.5),
           gradient: active
               ? LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [gold.withValues(alpha: 0.22), gold.withValues(alpha: 0.06)])
-              : null,
-          color: active ? null : bg.withValues(alpha: 0.55),
+                  colors: [gold.withValues(alpha: 0.30), gold.withValues(alpha: 0.08)])
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white.withValues(alpha: 0.08), Colors.white.withValues(alpha: 0.02)]),
+          boxShadow: active ? [BoxShadow(color: gold.withValues(alpha: 0.25), blurRadius: 40)] : null,
         ),
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Column(children: [
-          icon(Ic.prayer[k]!, size: 16, color: gold.withValues(alpha: 0.75)),
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(L.t(k), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: manrope(L.rtl ? 13.5 : 11.5, w: 600, color: active ? gold : muted)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          icon(Ic.prayer[k]!, size: 44, color: gold.withValues(alpha: active ? 1 : 0.8)),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(L.t(k), style: manrope(L.rtl ? 44 : 36, w: 700, color: active ? gold : textC.withValues(alpha: 0.8))),
           ),
-          Text(Prayer.hm(s.today[k]!), style: manrope(18, w: 700)),
+          const SizedBox(height: 4),
+          Text(Prayer.hm(s.today[k]!),
+              textDirection: TextDirection.ltr,
+              style: manrope(80, w: 800, height: 1.1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       ),
     );
   }
 }
 
-// ---------------- Einstellungen ----------------
-
-class SettingsCard extends StatefulWidget {
-  const SettingsCard({super.key});
+class _PulseDot extends StatefulWidget {
+  final double size;
+  const _PulseDot({this.size = 18});
   @override
-  State<SettingsCard> createState() => _SettingsCardState();
+  State<_PulseDot> createState() => _PulseDotState();
 }
 
-class _SettingsCardState extends State<SettingsCard> {
-  bool auto = false;
-  String? info;
-
-  @override
-  void initState() {
-    super.initState();
-    Autostart.enabled().then((v) {
-      if (mounted) setState(() => auto = v);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: glassBox(
-          r: 18,
-          elevated: false,
-          padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(L.upper(L.t('settings')), style: manrope(11, w: 700, color: gold, ls: L.rtl ? 0 : 2)),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: Text(L.t('language'), style: manrope(13.5, w: 600))),
-              for (final c in const ['tr', 'de', 'ar'])
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: _chip({'tr': 'Türkçe', 'de': 'Deutsch', 'ar': 'العربية'}[c]!, L.code == c, () => Prefs.setLang(c)),
-                ),
-            ]),
-            _switch(L.t('autostart'), auto, (v) async {
-              await Autostart.set(v);
-              final now = await Autostart.enabled();
-              if (mounted) setState(() => auto = now);
-            }),
-            _switch(L.t('ontop'), Prefs.onTop, (v) async {
-              await Win.setOnTop(v);
-              if (mounted) setState(() {});
-            }),
-            _switch(L.t('autoupdate'), Prefs.autoUpdate, (v) async {
-              Prefs.autoUpdate = v;
-              await Tray.refresh();
-              if (mounted) setState(() {});
-            }),
-            Row(children: [
-              Expanded(child: Text('${L.t('version')} $appVersion${info == null ? '' : ' · $info'}', style: manrope(12, color: muted))),
-              TextButton(
-                onPressed: () async {
-                  final started = await Updater.check(force: true);
-                  if (!started && mounted) setState(() => info = L.t('uptodate'));
-                },
-                child: Text(L.t('checkupdate'), style: manrope(12, w: 700, color: gold)),
-              ),
-            ]),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: quitApp,
-                child: Text(L.t('quit'), style: manrope(12, w: 700, color: closedRed)),
-              ),
-            ),
-          ]),
-        ),
-      );
-
-  Widget _switch(String label, bool v, ValueChanged<bool> on) => Row(children: [
-        Expanded(child: Text(label, style: manrope(13.5, w: 600))),
-        Transform.scale(
-          scale: 0.8,
-          child: Switch(
-            value: v,
-            onChanged: on,
-            activeThumbColor: bg,
-            activeTrackColor: gold,
-            inactiveThumbColor: muted,
-            inactiveTrackColor: bg2,
-          ),
-        ),
-      ]);
-
-  Widget _chip(String t, bool sel, VoidCallback on) => InkWell(
-        onTap: on,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            gradient: sel ? goldGradient : null,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: sel ? gold : line),
-          ),
-          child: Text(t, style: manrope(12, w: 700, color: sel ? bg : textC)),
-        ),
-      );
-}
-
-// ---------------- Kleinteile ----------------
-
-Widget _clock(String text, double size) => ShaderMask(
-      shaderCallback: (r) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Colors.white, Colors.white, gold],
-      ).createShader(r),
-      child: Text(
-        text,
-        textDirection: TextDirection.ltr,
-        style: manrope(size, w: 700, color: Colors.white, ls: 1).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-      ),
-    );
-
-Widget _winBtn(String svg, VoidCallback on, {bool active = false}) => _HoverBtn(svg: svg, on: on, active: active);
-
-class _HoverBtn extends StatefulWidget {
-  final String svg;
-  final VoidCallback on;
-  final bool active;
-  const _HoverBtn({required this.svg, required this.on, this.active = false});
-  @override
-  State<_HoverBtn> createState() => _HoverBtnState();
-}
-
-class _HoverBtnState extends State<_HoverBtn> {
-  bool hover = false;
-  @override
-  Widget build(BuildContext context) => MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => hover = true),
-        onExit: (_) => setState(() => hover = false),
-        child: GestureDetector(
-          onTap: widget.on,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: hover || widget.active ? gold.withValues(alpha: 0.16) : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            alignment: Alignment.center,
-            child: icon(widget.svg, size: 15, color: hover || widget.active ? gold : muted),
-          ),
-        ),
-      );
-}
-
-class PulseDot extends StatefulWidget {
-  const PulseDot({super.key});
-  @override
-  State<PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin {
+class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
   @override
   void dispose() {
@@ -513,8 +349,8 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 18,
-        height: 18,
+        width: widget.size,
+        height: widget.size,
         child: AnimatedBuilder(animation: c, builder: (_, __) => CustomPaint(painter: _DotPainter(c.value))),
       );
 }
@@ -525,8 +361,9 @@ class _DotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final c = Offset(s.width / 2, s.height / 2);
-    canvas.drawCircle(c, 3.5 + p * 6, Paint()..color = gold.withValues(alpha: 0.7 * (1 - p)));
-    canvas.drawCircle(c, 3.5, Paint()..color = gold);
+    final r = s.width / 5;
+    canvas.drawCircle(c, r + p * r * 1.7, Paint()..color = gold.withValues(alpha: 0.7 * (1 - p)));
+    canvas.drawCircle(c, r, Paint()..color = gold);
   }
 
   @override

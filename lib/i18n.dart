@@ -27,6 +27,8 @@ class L {
       'de': 'Automatisch für Vilsbiburg berechnet · kann 1–2 Min. vom Diyanet-Kalender abweichen',
       'ar': 'تُحسب تلقائيًا لمدينة فيلسبيبورغ · قد تختلف دقيقة أو دقيقتين عن تقويم ديانت',
     },
+    'fullscreen': {'tr': 'Tam ekran', 'de': 'Vollbild', 'ar': 'ملء الشاشة'},
+    'escHint': {'tr': 'Esc: tam ekrandan çık · F11: tam ekran', 'de': 'Esc: Vollbild verlassen · F11: Vollbild', 'ar': 'Esc: الخروج من ملء الشاشة · F11: ملء الشاشة'},
     'show': {'tr': 'Göster', 'de': 'Anzeigen', 'ar': 'عرض'},
     'compact': {'tr': 'Küçük kutu', 'de': 'Kleine Box', 'ar': 'نافذة صغيرة'},
     'big': {'tr': 'Büyük pencere', 'de': 'Großes Fenster', 'ar': 'نافذة كبيرة'},
