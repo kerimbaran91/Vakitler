@@ -1,0 +1,98 @@
+name: Windows derle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Proje hazırla
+        shell: bash
+        run: |
+          flutter --version
+          flutter create --platforms=windows --org de.merkezcamii --project-name vakitler .
+          rm -rf test
+          python tool/patch_windows.py
+
+      - name: Kontrol ve derleme
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          flutter pub get 2>&1 | tee out/build-log.txt
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee -a out/build-log.txt
+          flutter build windows --release 2>&1 | tee -a out/build-log.txt
+
+      - name: Kurulum dosyası
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path lib/version.dart -Pattern "appVersion = '([^']+)'").Matches[0].Groups[1].Value
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DMyVersion=$v" tool\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem out
+
+      - name: Ekran testi
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $exe = "build\windows\x64\runner\Release\NamazVakitleri.exe"
+          function Shot($name, $argsList) {
+            $p = Start-Process -FilePath $exe -ArgumentList $argsList -PassThru
+            Start-Sleep -Seconds 12
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("out\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            "$name alive: $(-not $p.HasExited)" | Out-File -Append out\shots.txt
+            Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+          }
+          Shot "kucuk_tr" @("--lang=tr", "--small")
+          Shot "buyuk_tr" @("--lang=tr", "--big")
+          Shot "buyuk_de" @("--lang=de", "--big")
+          Shot "buyuk_ar" @("--lang=ar", "--big")
+          Get-Content out\shots.txt
+
+      - name: Sonucu build-windows dalına yaz
+        if: always()
+        shell: bash
+        run: |
+          echo "${{ job.status }} ${{ github.sha }} v${VERSION}" > out/STATUS.txt
+          cd out
+          git init -q
+          git config user.name "Vakitler"
+          git config user.email "noreply@users.noreply.github.com"
+          git checkout -q -b build-windows
+          git add -A
+          git commit -q -m "Windows build ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-windows
+
+      - name: Sürüm yayınla (otomatik güncelleme)
+        if: success() && contains(github.event.head_commit.message, '[release]')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "v${VERSION} zaten var"
+          else
+            gh release create "v${VERSION}" "out/NamazVakitleri_v${VERSION}.exe" --title "Namaz Vakitleri ${VERSION}" --notes "Namaz Vakitleri ${VERSION}"
+          fi
