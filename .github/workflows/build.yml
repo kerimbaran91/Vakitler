@@ -14,10 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Flutter kur
+        shell: pwsh
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git C:\flutter
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Proje hazırla
         shell: bash
@@ -75,6 +76,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          mkdir -p out
           echo "${{ job.status }} ${{ github.sha }} v${VERSION}" > out/STATUS.txt
           cd out
           git init -q
