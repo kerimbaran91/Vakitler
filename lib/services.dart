@@ -57,9 +57,18 @@ class Win with WindowListener {
     await windowManager.waitUntilReadyToShow(opts, () async {
       await windowManager.setPreventClose(true);
       await windowManager.show();
-      await windowManager.setFullScreen(true);
       await windowManager.focus();
     });
+  }
+
+  /// Nach dem ersten Bild in den Vollbildmodus wechseln.
+  static Future<void> goFullAfterStart() async {
+    await Future.delayed(const Duration(milliseconds: 800));
+    try {
+      await windowManager.setFullScreen(true).timeout(const Duration(seconds: 5));
+      full.value = true;
+    } catch (_) {}
+    await Tray.refresh();
   }
 
   static Future<void> setFull(bool v) async {

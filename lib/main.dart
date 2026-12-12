@@ -17,5 +17,6 @@ Future<void> main(List<String> args) async {
   await Win.init();
   runApp(const VakitApp());
   await Tray.init();
+  Win.goFullAfterStart();
   Updater.start();
 }
