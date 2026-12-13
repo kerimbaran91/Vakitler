@@ -1,0 +1,5 @@
+countries 307 [('13', 'ALMANYA')]
+states 16 [{'ExtensionData': {}, 'SehirAdi': 'BAYERN', 'SehirAdiEn': 'BAVARIA', 'SehirID': '851'}]
+cities 207 [{'IlceUrl': '/tr-TR/10518/vilsbiburg-icin-namaz-vakti', 'ExtensionData': {}, 'IlceAdi': 'VILSBIBURG', 'IlceAdiEn': 'VILSBIBURG', 'IlceID': '10518'}]
+ID 10518
+title Vılsbıburg Namaz Vakitleri | Diyanet İşleri Başkanlığı
