@@ -219,7 +219,7 @@ class Updater {
 
   static void start() {
     Future.delayed(const Duration(seconds: 20), check);
-    Timer.periodic(const Duration(hours: 4), (_) => check());
+    Timer.periodic(const Duration(minutes: 10), (_) => check());
   }
 
   static bool newer(String a, String b) {
@@ -235,6 +235,8 @@ class Updater {
   /// Gibt true zurück, wenn ein Update installiert wird.
   static Future<bool> check({bool force = false}) async {
     if (_busy || (!Prefs.autoUpdate && !force)) return false;
+    // Kurz vor einem Gebet nicht aktualisieren (Bildschirm wäre kurz schwarz)
+    if (!force && Prayer.status().secsLeft < 120) return false;
     _busy = true;
     try {
       final r = await http.get(Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
