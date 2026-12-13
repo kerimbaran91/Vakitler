@@ -1,0 +1,9 @@
+2026-12-13T03:49:45 Başladı v1.5.1 --ci
+2026-12-13T03:50:00 Başladı v1.5.1 --ci --test-ramazan
+2026-12-13T03:50:14 Başladı v1.5.1 --ci --test-bayram
+2026-12-13T03:50:28 Başladı v1.5.1 --ci --test-ramazan --test-saat=13:00
+2026-12-13T03:50:42 Başladı v1.5.1 --ci --test-tarih=2027-02-07 --test-saat=20:00
+2026-12-13T03:50:56 Başladı v1.5.1 --ci --test-tarih=2027-02-08 --test-saat=13:00
+2026-12-13T03:51:10 Başladı v1.5.1 --ci --test-tarih=2027-03-09 --test-saat=10:00
+2026-12-13T03:51:24 Başladı v1.5.1 --ci --test-tarih=2027-03-12 --test-saat=10:00
+2026-12-13T03:51:38 Başladı v1.5.1 --ci --test-tarih=2026-07-16 --test-saat=22:00

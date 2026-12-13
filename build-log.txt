@@ -1,0 +1,39 @@
+Resolving dependencies...
+Downloading packages...
+  launch_at_startup 0.5.1 (0.6.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  test_api 0.7.14 (0.7.16 available)
+  timezone 0.10.1 (0.11.2 available)
+  tray_manager 0.5.3 (0.9.2 available)
+  vector_math 2.4.3 (2.4.4 available)
+  win32 5.15.0 (6.4.0 available)
+  win32_registry 2.1.0 (3.0.3 available)
+  window_manager 0.5.2 (0.7.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+11 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing Vakitler...                                           
+
+warning - The URI 'package:flutter_lints/flutter.yaml' included in 'D:\a\Vakitler\Vakitler\analysis_options.yaml' can't be found when analyzing 'D:\a\Vakitler\Vakitler' - analysis_options.yaml:10:10 - include_file_not_found
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\brand.dart:3:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\main.dart:3:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\ramazan_deco.dart:3:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\services.dart:5:1 - deprecated_member_use
+   info - The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive - lib\theme.dart:1:8 - unnecessary_import
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\theme.dart:3:1 - deprecated_member_use
+   info - The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive - lib\ui.dart:2:8 - unnecessary_import
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\ui.dart:4:1 - deprecated_member_use
+warning - The '!' will have no effect because the receiver can't be null. Try removing the '!' operator - lib\ui.dart:313:21 - unnecessary_non_null_assertion
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - test\screen_test.dart:1:1 - deprecated_member_use
+
+11 issues found. (ran in 8.1s)
+[1/1] Windows SDK
+  ├─ [1/4] windows-x64-debug/windows-x64-flutter                 2,763ms
+  ├─ [2/4] windows-x64/flutter-cpp-client-wrapper                   40ms
+  ├─ [3/4] windows-x64-profile/windows-x64-flutter               2,056ms
+  └─ [4/4] windows-x64-release/windows-x64-flutter               1,946ms
+Building Windows application...                                    77.2s
+√ Built build\windows\x64\runner\Release\NamazVakitleri.exe
+Protokol anahtarı: VAR

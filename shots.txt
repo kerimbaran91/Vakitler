@@ -1,0 +1,9 @@
+ekran alive: True
+ramazan alive: True
+bayram alive: True
+ramazan_gunduz alive: True
+t1_2027-02-07_aksam alive: True
+t2_2027-02-08_ogle alive: True
+t3_2027-03-09_bayram alive: True
+t4_2027-03-12_normal alive: True
+t5_2026-07-16_yaz alive: True
