@@ -11,6 +11,8 @@ import 'package:window_manager/window_manager.dart';
 
 import 'i18n.dart';
 import 'prayer.dart';
+import 'ramazan.dart';
+import 'reporter.dart';
 import 'version.dart';
 
 const appName = 'NamazVakitleri';
@@ -159,6 +161,9 @@ class Tray with TrayListener {
     final menu = Menu(items: [
       MenuItem(key: 'full', label: L.t('fullscreen')),
       MenuItem.separator(),
+      MenuItem(key: 'test_ram', label: 'Ramazan modunu dene${Ramazan.testRamazan ? '  ✓' : ''}'),
+      MenuItem(key: 'test_bay', label: 'Bayram ekranını dene${Ramazan.testBayram ? '  ✓' : ''}'),
+      MenuItem.separator(),
       MenuItem(key: 'auto', label: '${L.t('autostart')}${auto ? '  ✓' : ''}'),
       MenuItem(key: 'upd', label: '${L.t('autoupdate')}${Prefs.autoUpdate ? '  ✓' : ''}'),
       MenuItem(key: 'ver', label: '${L.t('version')} $appVersion', disabled: true),
@@ -182,6 +187,12 @@ class Tray with TrayListener {
     switch (item.key) {
       case 'full':
         await Win.showFull();
+      case 'test_ram':
+        Ramazan.setTest(ramazan: !Ramazan.testRamazan, bayram: false);
+        await refresh();
+      case 'test_bay':
+        Ramazan.setTest(bayram: !Ramazan.testBayram, ramazan: false);
+        await refresh();
       case 'auto':
         await Autostart.set(!await Autostart.enabled());
       case 'upd':
@@ -194,7 +205,8 @@ class Tray with TrayListener {
   }
 }
 
-Future<void> quitApp() async {
+Future<void> quitApp({String why = 'Çıkış'}) async {
+  Rep.cleanExit(why);
   Tray._t?.cancel();
   try {
     await trayManager.destroy();
@@ -251,10 +263,20 @@ class Updater {
       if (await file.length() < 1000000) throw 'size';
       await Process.start(file.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],
           mode: ProcessStartMode.detached);
+      Rep.updated(appVersion, tag);
       await Future.delayed(const Duration(milliseconds: 400));
-      await quitApp();
+      await quitApp(why: 'Güncelleme $tag');
       return true;
-    } catch (_) {
+    } on SocketException catch (_) {
+      Rep.offline();
+      status.value = null;
+      return false;
+    } on TimeoutException catch (_) {
+      Rep.offline();
+      status.value = null;
+      return false;
+    } catch (e) {
+      Rep.log('Güncelleme hatası: $e');
       status.value = null;
       return false;
     } finally {

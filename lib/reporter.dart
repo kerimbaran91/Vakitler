@@ -1,0 +1,342 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'prayer.dart';
+import 'version.dart';
+
+/// Schlüssel kommt beim Bauen aus dem GitHub-Secret PROTOKOL_TOKEN.
+/// Er darf nur im privaten Repo Vakitler-Protokoll Einträge (Issues) anlegen.
+const _token = String.fromEnvironment('PROTOKOL_TOKEN');
+const _repo = 'kerimbaran91/Vakitler-Protokoll';
+
+/// Protokoll: lokales Log, Fehlermeldungen, Absturz-Erkennung, Tagesbericht um 02:00.
+class Rep {
+  static late SharedPreferences _p;
+  static late Directory _dir;
+  static DateTime _started = DateTime.now();
+  static final _recent = <String>[]; // letzte Logzeilen im Speicher
+  static Timer? _beat, _daily;
+  static bool _sendingDaily = false, _ready = false;
+
+  static bool _ci = false;
+  static bool get enabled => _token.isNotEmpty && !_ci;
+  static String get device => Platform.localHostname;
+  static File get _logFile => File('${_dir.path}\\protokol.txt');
+  static File get _flag => File('${_dir.path}\\calisiyor.txt');
+
+  // ---------------- Lokales Log ----------------
+
+  static void log(String msg) {
+    if (!_ready) return;
+    final line = '${DateTime.now().toIso8601String().substring(0, 19)} $msg';
+    _recent.add(line);
+    if (_recent.length > 80) _recent.removeAt(0);
+    try {
+      final f = _logFile;
+      if (f.existsSync() && f.lengthSync() > 300 * 1024) {
+        final old = File('${_dir.path}\\protokol_eski.txt');
+        if (old.existsSync()) old.deleteSync();
+        f.renameSync(old.path);
+      }
+      _logFile.writeAsStringSync('$line\n', mode: FileMode.append);
+    } catch (_) {}
+  }
+
+  static List<String> _tail(int n) {
+    try {
+      final lines = _logFile.readAsLinesSync();
+      return lines.sublist(lines.length > n ? lines.length - n : 0);
+    } catch (_) {
+      return _recent.length > n ? _recent.sublist(_recent.length - n) : List.of(_recent);
+    }
+  }
+
+  // ---------------- Start ----------------
+
+  static Future<void> init(SharedPreferences p, List<String> args) async {
+    _p = p;
+    _ready = true;
+    _ci = args.contains('--ci');
+    final base = Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+    _dir = Directory('$base\\NamazVakitleri');
+    try {
+      _dir.createSync(recursive: true);
+    } catch (_) {
+      _dir = Directory.systemTemp;
+    }
+    _started = DateTime.now();
+    log('Başladı v$appVersion ${args.join(' ')}');
+    _count('st_starts');
+
+    // Lief das Programm vorher, ohne sauber beendet zu werden?
+    if (_flag.existsSync()) {
+      DateTime? last;
+      try {
+        last = DateTime.tryParse(_flag.readAsStringSync().trim());
+      } catch (_) {}
+      final boot = _bootTime();
+      if (last != null && boot != null && last.isBefore(boot)) {
+        log('Önceki kapanış: bilgisayar kapandı veya yeniden başladı (son sinyal $last)');
+        _count('st_reboots');
+      } else {
+        log('Önceki çalışma beklenmedik şekilde sona erdi (son sinyal $last)');
+        _count('st_crashes');
+        final logTail = _tail(50).join('\n');
+        Future.delayed(const Duration(seconds: 30), () {
+          _issue('💥 Program çöktü ve yeniden başladı (v$appVersion)',
+              'Önceki çalışma düzgün kapanmadı.\n\n- Son sinyal: `$last`\n- Yeniden başlatan: ${args.contains('--watchdog') ? 'bekçi görevi' : (args.contains('--autostart') ? 'Windows açılışı' : 'elle / kurulum')}\n${_info()}\n\n<details><summary>Son 50 satır protokol</summary>\n\n```\n$logTail\n```\n</details>');
+        });
+      }
+    }
+    if (args.contains('--report-test')) {
+      _ci = false;
+      Future.delayed(const Duration(seconds: 3), () => _issue('🧪 Test: protokol bağlantısı çalışıyor (v$appVersion)',
+          'Bu kayıt GitHub\'daki derleme sırasında otomatik test için açıldı. Silinebilir.${_info()}'));
+    }
+    if (_ci) return;
+    _heartbeat();
+    _beat = Timer.periodic(const Duration(minutes: 1), (_) => _heartbeat());
+    _daily = Timer.periodic(const Duration(minutes: 1), (_) => _checkDaily());
+    Future.delayed(const Duration(seconds: 60), _checkDaily);
+  }
+
+  static void _heartbeat() {
+    try {
+      _flag.writeAsStringSync(DateTime.now().toIso8601String());
+    } catch (_) {}
+  }
+
+  /// Beim gewollten Beenden (Çıkış, Update): kein Absturz.
+  static void cleanExit(String why) {
+    if (!_ready) return;
+    log('Kapanıyor: $why');
+    _beat?.cancel();
+    _daily?.cancel();
+    try {
+      if (_flag.existsSync()) _flag.deleteSync();
+    } catch (_) {}
+  }
+
+  static DateTime? _bootTime() {
+    try {
+      final k = DynamicLibrary.open('kernel32.dll');
+      final tick = k.lookupFunction<Uint64 Function(), int Function()>('GetTickCount64');
+      return DateTime.now().subtract(Duration(milliseconds: tick()));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---------------- Fehler ----------------
+
+  static void error(Object e, StackTrace? st) {
+    if (!_ready) return;
+    final first = e.toString().split('\n').first.trim();
+    final key = first.length > 120 ? first.substring(0, 120) : first;
+    log('HATA: $key');
+    _count('st_errors');
+    // Fehlerliste für den Tagesbericht (max. 10 verschiedene)
+    final list = Map<String, int>.from(jsonDecode(_p.getString('st_errlist') ?? '{}'));
+    list[key] = (list[key] ?? 0) + 1;
+    if (list.length <= 10) _p.setString('st_errlist', jsonEncode(list));
+
+    // Gleiche Meldung höchstens alle 6 Stunden, insgesamt max. 20 pro Tag
+    final now = DateTime.now();
+    final sent = Map<String, String>.from(jsonDecode(_p.getString('err_sent') ?? '{}'));
+    final lastSent = DateTime.tryParse(sent[key] ?? '');
+    if (lastSent != null && now.difference(lastSent) < const Duration(hours: 6)) return;
+    final day = now.toIso8601String().substring(0, 10);
+    var dayCount = _p.getString('err_day') == day ? (_p.getInt('err_day_n') ?? 0) : 0;
+    if (dayCount >= 20) return;
+    _p.setString('err_day', day);
+    _p.setInt('err_day_n', ++dayCount);
+    sent.removeWhere((_, v) => now.difference(DateTime.tryParse(v) ?? now) > const Duration(days: 2));
+    sent[key] = now.toIso8601String();
+    _p.setString('err_sent', jsonEncode(sent));
+    final short = first.length > 70 ? '${first.substring(0, 70)}…' : first;
+    _issue('⚠️ Hata: $short (v$appVersion)',
+        '```\n$e\n```\n\n<details><summary>Stack</summary>\n\n```\n${(st ?? '').toString().split('\n').take(25).join('\n')}\n```\n</details>\n${_info()}\n\n<details><summary>Son 30 satır protokol</summary>\n\n```\n${_tail(30).join('\n')}\n```\n</details>');
+  }
+
+  // ---------------- Zähler für den Tagesbericht ----------------
+
+  static void _count(String k, [int by = 1]) {
+    if (!_ready) return;
+    try {
+      _p.setInt(k, (_p.getInt(k) ?? 0) + by);
+    } catch (_) {}
+  }
+
+  static void offline() => _count('st_offline');
+
+  static void updated(String from, String to) {
+    if (!_ready) return;
+    final l = _p.getStringList('st_updates') ?? [];
+    l.add('$from → $to');
+    _p.setStringList('st_updates', l);
+  }
+
+  // ---------------- Tagesbericht 02:00 ----------------
+
+  static Future<void> _checkDaily() async {
+    if (_sendingDaily || !enabled) return;
+    final b = Prayer.nowBerlin();
+    final today = '${b.year}-${b.month.toString().padLeft(2, '0')}-${b.day.toString().padLeft(2, '0')}';
+    if (_p.getString('lastDaily') == null) {
+      // Erster Start: ab jetzt zählen, erster Bericht in der nächsten Nacht
+      _p.setString('lastDaily', today);
+      _p.setString('st_since', DateTime.now().toIso8601String());
+      return;
+    }
+    if (b.hour < 2 || _p.getString('lastDaily') == today) return;
+    // Bei Fehlschlag nur alle 10 Minuten neu versuchen
+    final lastTry = DateTime.tryParse(_p.getString('dailyTry') ?? '');
+    if (lastTry != null && DateTime.now().difference(lastTry) < const Duration(minutes: 10)) return;
+    _p.setString('dailyTry', DateTime.now().toIso8601String());
+    _sendingDaily = true;
+    try {
+      final late = b.hour > 3;
+      final ok = await _sendDaily(today, late);
+      if (ok) {
+        _p.setString('lastDaily', today);
+        for (final k in ['st_starts', 'st_errors', 'st_crashes', 'st_reboots', 'st_offline']) {
+          _p.remove(k);
+        }
+        _p.remove('st_errlist');
+        _p.remove('st_updates');
+        _p.setString('st_since', DateTime.now().toIso8601String());
+        log('Günlük rapor gönderildi');
+      }
+    } finally {
+      _sendingDaily = false;
+    }
+  }
+
+  static Future<bool> _sendDaily(String today, bool late) async {
+    int g(String k) => _p.getInt(k) ?? 0;
+    final errs = Map<String, int>.from(jsonDecode(_p.getString('st_errlist') ?? '{}'));
+    final ups = _p.getStringList('st_updates') ?? [];
+    final up = DateTime.now().difference(_started);
+    final problems = g('st_errors') + g('st_crashes');
+    final status = problems == 0 ? '✅ Her şey yolunda' : '⚠️ Dikkat: ${g('st_errors')} hata, ${g('st_crashes')} çökme';
+    final since = DateTime.tryParse(_p.getString('st_since') ?? '');
+    final rss = (ProcessInfo.currentRss / 1048576).toStringAsFixed(0);
+    final maxRss = (ProcessInfo.maxRss / 1048576).toStringAsFixed(0);
+    final body = StringBuffer()
+      ..writeln('### $status')
+      ..writeln()
+      ..writeln('**Rapor:** $today${late ? ' (gecikmeli – bilgisayar 02:00\'de kapalıydı)' : ''}')
+      ..writeln('**Dönem:** ${since == null ? '-' : since.toIso8601String().substring(0, 16).replaceAll('T', ' ')} → şimdi')
+      ..writeln()
+      ..writeln('| | |')
+      ..writeln('|---|---|')
+      ..writeln('| Sürüm | v$appVersion |')
+      ..writeln('| Aralıksız çalışma | ${up.inHours} sa ${up.inMinutes % 60} dk |')
+      ..writeln('| Başlatma sayısı | ${g('st_starts')} |')
+      ..writeln('| Bilgisayar yeniden başladı / kapandı | ${g('st_reboots')} |')
+      ..writeln('| Çökme (bekçi yeniden başlattı) | ${g('st_crashes')} |')
+      ..writeln('| Hata | ${g('st_errors')} |')
+      ..writeln('| İnternet yoktu | ${g('st_offline') == 0 ? 'hiç' : 'yaklaşık ${g('st_offline') * 10} dk'} |')
+      ..writeln('| Güncelleme | ${ups.isEmpty ? 'yok' : ups.join(', ')} |')
+      ..writeln('| Bellek (program) | $rss MB (en fazla $maxRss MB) |')
+      ..writeln(_info(table: true));
+    if (errs.isNotEmpty) {
+      body.writeln('\n**Hatalar:**');
+      errs.forEach((k, v) => body.writeln('- `$k` ×$v'));
+    }
+    final b = Prayer.nowBerlin();
+    const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    final monthKey = '${b.year}-${b.month}';
+    final title = '📋 Günlük raporlar – ${months[b.month - 1]} ${b.year}';
+    var num = _p.getInt('issue_$monthKey');
+    num ??= await _findIssue(title);
+    num ??= await _issue(title, 'Bu kayıtta ${months[b.month - 1]} ${b.year} ayının günlük raporları yorum olarak toplanır.');
+    if (num == null) return false;
+    _p.setInt('issue_$monthKey', num);
+    return _comment(num, body.toString());
+  }
+
+  static String _info({bool table = false}) {
+    final os = Platform.operatingSystemVersion;
+    final cpu = Platform.numberOfProcessors;
+    if (table) return '| Bilgisayar | $device · $os · $cpu çekirdek |';
+    return '\n- Bilgisayar: `$device`\n- Windows: `$os`\n- İşlemci çekirdeği: $cpu\n- Sürüm: v$appVersion\n- Zaman: ${DateTime.now().toIso8601String().substring(0, 19)}';
+  }
+
+  // ---------------- GitHub ----------------
+
+  static Map<String, String> get _h => {
+        'Authorization': 'Bearer $_token',
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'NamazVakitleri',
+        'Content-Type': 'application/json',
+      };
+
+  static Future<int?> _issue(String title, String body) async {
+    if (!enabled) return null;
+    try {
+      final r = await http
+          .post(Uri.parse('https://api.github.com/repos/$_repo/issues'),
+              headers: _h, body: jsonEncode({'title': title, 'body': body}))
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode == 201) return jsonDecode(r.body)['number'] as int;
+      log('Protokol gönderilemedi: ${r.statusCode}');
+    } catch (e) {
+      log('Protokol gönderilemedi: $e');
+    }
+    return null;
+  }
+
+  static Future<bool> _comment(int num, String body) async {
+    try {
+      final r = await http
+          .post(Uri.parse('https://api.github.com/repos/$_repo/issues/$num/comments'),
+              headers: _h, body: jsonEncode({'body': body}))
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode == 201) return true;
+      log('Rapor gönderilemedi: ${r.statusCode}');
+    } catch (e) {
+      log('Rapor gönderilemedi: $e');
+    }
+    return false;
+  }
+
+  static Future<int?> _findIssue(String title) async {
+    try {
+      final r = await http
+          .get(Uri.parse('https://api.github.com/repos/$_repo/issues?state=all&per_page=50'), headers: _h)
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return null;
+      for (final i in jsonDecode(r.body) as List) {
+        if (i['title'] == title && i['pull_request'] == null) return i['number'] as int;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // ---------------- Bekçi (Aufgabenplanung) ----------------
+
+  /// Legt einmal pro Version eine Windows-Aufgabe an, die alle 5 Minuten
+  /// prüft, ob das Programm läuft, und es sonst startet.
+  static Future<void> ensureWatchdog() async {
+    if (_ci || !_ready) return;
+    if (_p.getString('watchdogVer') == appVersion) return;
+    try {
+      final exe = Platform.resolvedExecutable;
+      final r = await Process.run('schtasks', [
+        '/Create', '/F', '/SC', 'MINUTE', '/MO', '5',
+        '/TN', 'NamazVakitleri Bekci',
+        '/TR', '"$exe" --watchdog',
+      ]);
+      log('Bekçi görevi: ${r.exitCode == 0 ? 'kuruldu' : 'hata ${r.exitCode} ${r.stderr}'}');
+      if (r.exitCode == 0) _p.setString('watchdogVer', appVersion);
+    } catch (e) {
+      log('Bekçi görevi kurulamadı: $e');
+    }
+  }
+}

@@ -20,6 +20,8 @@ main = main.replace('_In_ wchar_t *command_line, _In_ int show_command) {', '''_
   // Läuft das Programm schon? Dann nur das vorhandene Fenster zeigen.
   ::CreateMutexW(nullptr, TRUE, L"NamazVakitleri_SingleInstance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    // Bekçi görevi: Programm läuft schon -> nichts tun
+    if (wcsstr(command_line, L"--watchdog") != nullptr) return EXIT_SUCCESS;
     HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Namaz Vakitleri");
     if (existing) {
       ::ShowWindow(existing, SW_SHOW);

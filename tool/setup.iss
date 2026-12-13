@@ -53,4 +53,5 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\NamazVakitleri.exe"; Description: "{cm:LaunchProgram,Namaz Vakitleri}"; Flags: nowait postinstall
 
 [UninstallRun]
+Filename: "schtasks"; Parameters: "/Delete /TN ""NamazVakitleri Bekci"" /F"; Flags: runhidden; RunOnceId: "DelTask"
 Filename: "{cmd}"; Parameters: "/C taskkill /F /IM NamazVakitleri.exe"; Flags: runhidden; RunOnceId: "KillApp"

@@ -8,6 +8,7 @@ import 'brand.dart';
 import 'daily.dart';
 import 'i18n.dart';
 import 'prayer.dart';
+import 'ramazan.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -56,6 +57,7 @@ class _ScreenState extends State<Screen> {
     super.initState();
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
+      Ramazan.tick();
       setState(() {
         tick++;
         // Ayet und Hadis wechseln sich alle 45 Sekunden ab
@@ -151,7 +153,7 @@ class _ScreenState extends State<Screen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(flex: 9, child: _nextCard(s)),
               const SizedBox(width: 36),
-              Expanded(flex: 11, child: _dailyCard()),
+              Expanded(flex: 11, child: Ramazan.bayram(s.berlin) ? _bayramCard() : _dailyCard()),
             ]),
           ),
           const SizedBox(height: 34),
@@ -185,7 +187,12 @@ class _ScreenState extends State<Screen> {
             Text('Muslimgemeinde Vilsbiburg e.V.',
                 textDirection: TextDirection.ltr, style: marcellus(46, ls: 1.2)),
             const SizedBox(height: 2),
-            Text('Merkez Camii · ${L.t('title')}', style: manrope(L.rtl ? 28 : 24, w: 600, color: gold)),
+            Builder(builder: (_) {
+              final rd = Ramazan.dayNo(s.berlin);
+              final bay = Ramazan.bayram(s.berlin);
+              final extra = bay ? '   ·   Ramazan Bayramı' : (rd != null ? '   ·   Ramazan\'ın $rd. günü' : '');
+              return Text('Merkez Camii · ${L.t('title')}$extra', style: manrope(24, w: 600, color: gold));
+            }),
           ],
         ),
       ),
@@ -207,40 +214,82 @@ class _ScreenState extends State<Screen> {
 
   // ---------- Nächstes Gebet ----------
   Widget _nextCard(Status s) {
+    final f = FastInfo.of(s);
+    final dual = f != null && !f.combined;
+    String kicker = L.upper(L.t('next'));
+    if (f != null && f.combined) kicker = f.kind == 'iftar' ? 'İFTAR VAKTİ' : 'SAHUR · İMSAK VAKTİ';
     final label = '${L.t(s.nextKey)}${s.tomorrow ? ' · ${L.t('tomorrow')}' : ''}';
-    return glassBox(
-      r: 36,
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const _PulseDot(size: 30),
-          const SizedBox(width: 14),
-          Text(L.upper(L.t('next')), style: manrope(L.rtl ? 38 : 30, w: 700, color: gold, ls: L.rtl ? 0 : 6)),
-        ]),
-        const SizedBox(height: 14),
-        Text('$label  ·  ${Prayer.hm(s.nextT)}', style: marcellus(60)),
-        const SizedBox(height: 2),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(L.ar[s.nextKey]!, textDirection: TextDirection.rtl, style: amiri(36)),
-          Text('   ·   ', style: manrope(26, color: muted)),
-          Text(L.de[s.nextKey]!, style: manrope(28, w: 600, color: muted)),
-        ]),
-        ShaderMask(
+    Widget big(String text, double size) => ShaderMask(
           shaderCallback: (r) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [Colors.white, Colors.white, gold],
           ).createShader(r),
           child: Text(
-            s.clock,
+            text,
             textDirection: TextDirection.ltr,
-            style: manrope(140, w: 700, color: Colors.white, ls: 4, height: 1.05)
+            style: manrope(size, w: 700, color: Colors.white, ls: 4, height: 1.05)
                 .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
-        ),
-        Text(L.t('left'), style: manrope(L.rtl ? 32 : 28, w: 600, color: muted)),
+        );
+    String two(int v) => v.toString().padLeft(2, '0');
+    String clk(int sec) => '${two(sec ~/ 3600)}:${two(sec % 3600 ~/ 60)}:${two(sec % 60)}';
+
+    return glassBox(
+      r: 36,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const _PulseDot(size: 30),
+          const SizedBox(width: 14),
+          Text(kicker, style: manrope(30, w: 700, color: gold, ls: 6)),
+        ]),
+        SizedBox(height: dual ? 8 : 14),
+        Text('$label  ·  ${Prayer.hm(s.nextT)}', style: marcellus(dual ? 52 : 60)),
+        const SizedBox(height: 2),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(L.ar[s.nextKey]!, textDirection: TextDirection.rtl, style: amiri(dual ? 30 : 36)),
+          Text('   ·   ', style: manrope(26, color: muted)),
+          Text(L.de[s.nextKey]!, style: manrope(dual ? 24 : 28, w: 600, color: muted)),
+        ]),
+        big(s.clock, dual ? 104 : 140),
+        if (!dual) Text(L.t('left'), style: manrope(28, w: 600, color: muted)),
+        if (dual) ...[
+          const SizedBox(height: 8),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 40),
+            height: 1.5,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(colors: [Colors.transparent, gold, Colors.transparent]),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(f!.kind == 'iftar' ? 'İFTARA KALAN' : 'SAHURA KALAN', style: manrope(26, w: 800, color: gold, ls: 4)),
+              Text(f.kind == 'iftar' ? 'Akşam · ${Prayer.hm(f.target)}' : 'İmsak · ${Prayer.hm(f.target)}',
+                  style: manrope(22, w: 600, color: muted)),
+            ]),
+            const SizedBox(width: 26),
+            big(clk(f.secsLeft(s.now)), 66),
+          ]),
+        ],
       ]),
     );
   }
+
+  // ---------- Bayram ----------
+  Widget _bayramCard() => glassBox(
+        r: 36,
+        padding: const EdgeInsets.all(40),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('عِيدٌ مُبَارَكٌ', textDirection: TextDirection.rtl, style: amiri(84).copyWith(height: 1.3)),
+          const SizedBox(height: 10),
+          Text('Ramazan Bayramınız', textAlign: TextAlign.center, style: marcellus(64)),
+          Text('Mübarek Olsun', textAlign: TextAlign.center, style: marcellus(64, color: gold)),
+          const SizedBox(height: 18),
+          Text('Gesegnetes Ramadanfest', style: manrope(30, w: 600, color: muted)),
+        ]),
+      );
 
   // ---------- Ayet / Hadis ----------
   Widget _dailyCard() {

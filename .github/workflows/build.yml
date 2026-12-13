@@ -30,6 +30,8 @@ jobs:
 
       - name: Kontrol ve derleme
         shell: bash
+        env:
+          PROTOKOL_TOKEN: ${{ secrets.PROTOKOL_TOKEN }}
         run: |
           set -o pipefail
           mkdir -p out
@@ -37,7 +39,8 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee -a out/build-log.txt
           flutter test --update-goldens 2>&1 | tee out/test-log.txt || true
           cp test/ekran_test.png out/ 2>/dev/null || true
-          flutter build windows --release 2>&1 | tee -a out/build-log.txt
+          flutter build windows --release --dart-define=PROTOKOL_TOKEN="$PROTOKOL_TOKEN" 2>&1 | tee -a out/build-log.txt
+          if [ -n "$PROTOKOL_TOKEN" ]; then echo 'Protokol anahtarı: VAR' >> out/build-log.txt; else echo 'Protokol anahtarı: YOK' >> out/build-log.txt; fi
 
       - name: Kurulum dosyası
         shell: pwsh
@@ -52,6 +55,8 @@ jobs:
 
       - name: Ekran testi
         shell: pwsh
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $exe = "build\windows\x64\runner\Release\NamazVakitleri.exe"
@@ -68,9 +73,12 @@ jobs:
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
           }
-          Shot "ekran" @("--test")
+          Shot "ekran" @("--ci")
+          Shot "ramazan" @("--ci", "--test-ramazan")
+          Shot "bayram" @("--ci", "--test-bayram")
+          if ($env:MSG -like "*[reporttest]*") { Shot "rapor_testi" @("--ci", "--report-test") }
           Get-Content out\shots.txt
-          Copy-Item "$env:TEMP\NamazVakitleri_log.txt" out\app-log.txt -ErrorAction SilentlyContinue
+          Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
 
       - name: Sonucu build-windows dalına yaz
         if: always()
