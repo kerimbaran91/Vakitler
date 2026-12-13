@@ -76,7 +76,9 @@ jobs:
           Shot "ekran" @("--ci")
           Shot "ramazan" @("--ci", "--test-ramazan")
           Shot "bayram" @("--ci", "--test-bayram")
-          if ($env:MSG -like "*[reporttest]*") { Shot "rapor_testi" @("--ci", "--report-test") }
+          Shot "ramazan_gunduz" @("--ci", "--test-ramazan", "--test-saat=13:00")
+          Shot "ramazan_aksam" @("--ci", "--test-ramazan", "--test-saat=17:00")
+          if ($env:MSG.Contains("[reporttest]")) { Shot "rapor_testi" @("--ci", "--report-test") }
           Get-Content out\shots.txt
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
 

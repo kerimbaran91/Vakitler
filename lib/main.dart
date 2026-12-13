@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 import 'daily.dart';
+import 'prayer.dart';
 import 'ramazan.dart';
 import 'reporter.dart';
 import 'services.dart';
@@ -22,6 +23,14 @@ Future<void> _main(List<String> args) async {
   // Nur für den automatischen Bildschirmtest beim Bauen
   if (args.contains('--test-ramazan')) Ramazan.setTest(ramazan: true);
   if (args.contains('--test-bayram')) Ramazan.setTest(bayram: true);
+  for (final a in args) {
+    if (a.startsWith('--test-saat=')) {
+      final hm = a.substring(12).split(':');
+      final b = Prayer.nowBerlin();
+      final target = DateTime(b.year, b.month, b.day, int.parse(hm[0]), int.parse(hm[1]));
+      Prayer.offset = target.difference(DateTime(b.year, b.month, b.day, b.hour, b.minute, b.second));
+    }
+  }
   await Daily.load();
   await Autostart.init();
   await Win.init();

@@ -92,7 +92,9 @@ class Prayer {
   }
 
   /// Heutiges Datum in Berlin
-  static tz.TZDateTime nowBerlin() => tz.TZDateTime.now(berlin);
+  /// Nur für Tests: Uhrzeit verschieben
+  static Duration offset = Duration.zero;
+  static tz.TZDateTime nowBerlin() => tz.TZDateTime.now(berlin).add(offset);
 
   static Map<String, DateTime> forBerlinDate(tz.TZDateTime d) => compute(d.year, d.month, d.day);
 
@@ -104,7 +106,7 @@ class Prayer {
 
   /// Aktueller Stand: heutige Zeiten, nächstes Gebet, aktueller Index.
   static Status status() {
-    final now = DateTime.now().toUtc();
+    final now = DateTime.now().toUtc().add(offset);
     final b = nowBerlin();
     final today = forBerlinDate(b);
     final nextIdx = keys.indexWhere((k) => today[k]!.isAfter(now));
