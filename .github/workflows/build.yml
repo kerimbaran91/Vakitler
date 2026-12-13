@@ -68,10 +68,7 @@ jobs:
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
           }
-          Shot "pencere_tr" @("--lang=tr", "--nofull")
-          Shot "ekran_tr" @("--lang=tr")
-          Shot "ekran_de" @("--lang=de")
-          Shot "ekran_ar" @("--lang=ar")
+          Shot "ekran" @("--test")
           Get-Content out\shots.txt
           Copy-Item "$env:TEMP\NamazVakitleri_log.txt" out\app-log.txt -ErrorAction SilentlyContinue
 

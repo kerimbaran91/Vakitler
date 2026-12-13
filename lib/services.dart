@@ -21,7 +21,7 @@ class Prefs {
   static late SharedPreferences p;
   static Future<void> init() async {
     p = await SharedPreferences.getInstance();
-    L.lang.value = p.getString('lang') ?? 'tr';
+    L.lang.value = 'tr'; // Program dili sadece Türkçe
   }
 
   static bool get autoUpdate => p.getBool('autoUpdate') ?? true;
@@ -159,10 +159,6 @@ class Tray with TrayListener {
     final menu = Menu(items: [
       MenuItem(key: 'full', label: L.t('fullscreen')),
       MenuItem.separator(),
-      MenuItem(key: 'lang_tr', label: 'Türkçe${L.code == 'tr' ? '  ✓' : ''}'),
-      MenuItem(key: 'lang_de', label: 'Deutsch${L.code == 'de' ? '  ✓' : ''}'),
-      MenuItem(key: 'lang_ar', label: 'العربية${L.code == 'ar' ? '  ✓' : ''}'),
-      MenuItem.separator(),
       MenuItem(key: 'auto', label: '${L.t('autostart')}${auto ? '  ✓' : ''}'),
       MenuItem(key: 'upd', label: '${L.t('autoupdate')}${Prefs.autoUpdate ? '  ✓' : ''}'),
       MenuItem(key: 'ver', label: '${L.t('version')} $appVersion', disabled: true),
@@ -186,10 +182,6 @@ class Tray with TrayListener {
     switch (item.key) {
       case 'full':
         await Win.showFull();
-      case 'lang_tr':
-      case 'lang_de':
-      case 'lang_ar':
-        await Prefs.setLang(item.key!.substring(5));
       case 'auto':
         await Autostart.set(!await Autostart.enabled());
       case 'upd':

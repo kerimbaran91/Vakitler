@@ -28,9 +28,6 @@ Future<void> _main(List<String> args) async {
   log('start $args');
   tzdata.initializeTimeZones();
   await Prefs.init();
-  for (final a in args) {
-    if (a.startsWith('--lang=')) await Prefs.setLangSilent(a.substring(7));
-  }
   await Daily.load();
   await Autostart.init();
   await Win.init();

@@ -3,6 +3,13 @@ import 'package:hijri/hijri_calendar.dart';
 
 /// Sprachen: Türkisch, Deutsch, Arabisch.
 class L {
+  /// Vakit isimleri: Arapça ve Almanca (Türkçe = t(k))
+  static const ar = {'imsak': 'الفجر', 'gunes': 'الشروق', 'ogle': 'الظهر', 'ikindi': 'العصر', 'aksam': 'المغرب', 'yatsi': 'العشاء'};
+  static const de = {
+    'imsak': 'Morgengebet', 'gunes': 'Sonnenaufgang', 'ogle': 'Mittagsgebet',
+    'ikindi': 'Nachmittagsgebet', 'aksam': 'Abendgebet', 'yatsi': 'Nachtgebet'
+  };
+
   static final lang = ValueNotifier<String>('tr');
   static String get code => lang.value;
   static bool get rtl => code == 'ar';

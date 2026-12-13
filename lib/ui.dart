@@ -216,9 +216,14 @@ class _ScreenState extends State<Screen> {
           const SizedBox(width: 14),
           Text(L.upper(L.t('next')), style: manrope(L.rtl ? 38 : 30, w: 700, color: gold, ls: L.rtl ? 0 : 6)),
         ]),
-        const SizedBox(height: 18),
-        Text('$label  ·  ${Prayer.hm(s.nextT)}', style: marcellus(L.rtl ? 60 : 62)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 14),
+        Text('$label  ·  ${Prayer.hm(s.nextT)}', style: marcellus(60)),
+        const SizedBox(height: 2),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(L.ar[s.nextKey]!, textDirection: TextDirection.rtl, style: amiri(36)),
+          Text('   ·   ', style: manrope(26, color: muted)),
+          Text(L.de[s.nextKey]!, style: manrope(28, w: 600, color: muted)),
+        ]),
         ShaderMask(
           shaderCallback: (r) => const LinearGradient(
             begin: Alignment.topCenter,
@@ -228,7 +233,7 @@ class _ScreenState extends State<Screen> {
           child: Text(
             s.clock,
             textDirection: TextDirection.ltr,
-            style: manrope(158, w: 700, color: Colors.white, ls: 4, height: 1.1)
+            style: manrope(140, w: 700, color: Colors.white, ls: 4, height: 1.05)
                 .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
@@ -316,16 +321,19 @@ class _ScreenState extends State<Screen> {
           boxShadow: active ? [BoxShadow(color: gold.withValues(alpha: 0.25), blurRadius: 40)] : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          icon(Ic.prayer[k]!, size: 44, color: gold.withValues(alpha: active ? 1 : 0.8)),
-          const SizedBox(height: 10),
+          Text(L.ar[k]!, textDirection: TextDirection.rtl, style: amiri(36, color: gold.withValues(alpha: active ? 1 : 0.85)).copyWith(height: 1.2)),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(L.t(k), style: manrope(L.rtl ? 44 : 36, w: 700, color: active ? gold : textC.withValues(alpha: 0.8))),
+            child: Text(L.t(k), style: manrope(40, w: 800, color: active ? gold : textC, height: 1.15)),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(L.de[k]!, style: manrope(23, w: 600, color: muted, height: 1.3)),
           ),
           const SizedBox(height: 4),
           Text(Prayer.hm(s.today[k]!),
               textDirection: TextDirection.ltr,
-              style: manrope(80, w: 800, height: 1.1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              style: manrope(78, w: 800, height: 1.05).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       ),
     );
