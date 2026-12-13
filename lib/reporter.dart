@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'diyanet.dart';
 import 'prayer.dart';
 import 'version.dart';
 
@@ -24,6 +26,7 @@ class Rep {
   static bool _sendingDaily = false, _ready = false;
 
   static bool _ci = false;
+  static final notice = ValueNotifier<String?>(null);
   static bool get enabled => _token.isNotEmpty && !_ci;
   static String get device => Platform.localHostname;
   static File get _logFile => File('${_dir.path}\\protokol.txt');
@@ -223,7 +226,9 @@ class Rep {
     final ups = _p.getStringList('st_updates') ?? [];
     final up = DateTime.now().difference(_started);
     final problems = g('st_errors') + g('st_crashes');
-    final status = problems == 0 ? '✅ Her şey yolunda' : '⚠️ Dikkat: ${g('st_errors')} hata, ${g('st_crashes')} çökme';
+    final left = Diyanet.daysLeft(Prayer.nowBerlin());
+    var status = problems == 0 ? '✅ Her şey yolunda' : '⚠️ Dikkat: ${g('st_errors')} hata, ${g('st_crashes')} çökme';
+    if (left < 20) status += ' · ⚠️ Diyanet tablosu $left gün sonra bitiyor';
     final since = DateTime.tryParse(_p.getString('st_since') ?? '');
     final rss = (ProcessInfo.currentRss / 1048576).toStringAsFixed(0);
     final maxRss = (ProcessInfo.maxRss / 1048576).toStringAsFixed(0);
@@ -244,6 +249,7 @@ class Rep {
       ..writeln('| İnternet yoktu | ${g('st_offline') == 0 ? 'hiç' : 'yaklaşık ${g('st_offline') * 10} dk'} |')
       ..writeln('| Güncelleme | ${ups.isEmpty ? 'yok' : ups.join(', ')} |')
       ..writeln('| Bellek (program) | $rss MB (en fazla $maxRss MB) |')
+      ..writeln('| Vakit kaynağı | ${_kaynak()} |')
       ..writeln(_info(table: true));
     if (errs.isNotEmpty) {
       body.writeln('\n**Hatalar:**');
@@ -259,6 +265,38 @@ class Rep {
     if (num == null) return false;
     _p.setInt('issue_$monthKey', num);
     return _comment(num, body.toString());
+  }
+
+  static String _kaynak() {
+    final b = Prayer.nowBerlin();
+    final left = Diyanet.daysLeft(b);
+    if (Diyanet.has(b.year, b.month, b.day)) return 'Diyanet tablosu (son gün ${Diyanet.last}, $left gün kaldı)';
+    return 'Diyanet tablosu bugünü içermiyor → yedek (geçen yıl / hesaplama)';
+  }
+
+  /// Menü: „Protokol gönder“
+  static Future<void> manual() async {
+    if (!_ready) return;
+    notice.value = 'Protokol gönderiliyor…';
+    int g(String k) => _p.getInt(k) ?? 0;
+    final up = DateTime.now().difference(_started);
+    final body = StringBuffer()
+      ..writeln('Bu protokol programın menüsünden elle gönderildi.')
+      ..writeln()
+      ..writeln('| | |')
+      ..writeln('|---|---|')
+      ..writeln('| Sürüm | v$appVersion |')
+      ..writeln('| Aralıksız çalışma | ${up.inHours} sa ${up.inMinutes % 60} dk |')
+      ..writeln('| Bugün başlatma / çökme / hata | ${g('st_starts')} / ${g('st_crashes')} / ${g('st_errors')} |')
+      ..writeln('| Bellek (program) | ${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)} MB |')
+      ..writeln('| Vakit kaynağı | ${_kaynak()} |')
+      ..writeln(_info(table: true))
+      ..writeln()
+      ..writeln('<details><summary>Son 100 satır protokol</summary>\n\n```\n${_tail(100).join('\n')}\n```\n</details>');
+    final n = await _issue('📨 Elle gönderilen protokol (v$appVersion)', body.toString());
+    log(n != null ? 'Elle protokol gönderildi #$n' : 'Elle protokol gönderilemedi');
+    notice.value = n != null ? 'Protokol gönderildi ✓' : 'Protokol gönderilemedi (internet?)';
+    Future.delayed(const Duration(seconds: 5), () => notice.value = null);
   }
 
   static String _info({bool table = false}) {

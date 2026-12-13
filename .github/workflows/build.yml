@@ -3,7 +3,16 @@ name: Windows derle
 on:
   push:
     branches: [main]
+    paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      ref:
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -13,6 +22,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Flutter kur
         shell: pwsh
@@ -77,8 +88,12 @@ jobs:
           Shot "ramazan" @("--ci", "--test-ramazan")
           Shot "bayram" @("--ci", "--test-bayram")
           Shot "ramazan_gunduz" @("--ci", "--test-ramazan", "--test-saat=13:00")
-          Shot "ramazan_aksam" @("--ci", "--test-ramazan", "--test-saat=17:00")
-          if ($env:MSG.Contains("[reporttest]")) { Shot "rapor_testi" @("--ci", "--report-test") }
+          Shot "t1_2027-02-07_aksam" @("--ci", "--test-tarih=2027-02-07", "--test-saat=20:00")
+          Shot "t2_2027-02-08_ogle" @("--ci", "--test-tarih=2027-02-08", "--test-saat=13:00")
+          Shot "t3_2027-03-09_bayram" @("--ci", "--test-tarih=2027-03-09", "--test-saat=10:00")
+          Shot "t4_2027-03-12_normal" @("--ci", "--test-tarih=2027-03-12", "--test-saat=10:00")
+          Shot "t5_2026-07-16_yaz" @("--ci", "--test-tarih=2026-07-16", "--test-saat=22:00")
+          if ("$env:MSG".Contains("[reporttest]")) { Shot "rapor_testi" @("--ci", "--report-test") }
           Get-Content out\shots.txt
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
 
@@ -98,7 +113,7 @@ jobs:
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-windows
 
       - name: Sürüm yayınla (otomatik güncelleme)
-        if: success() && contains(github.event.head_commit.message, '[release]')
+        if: success() && (inputs.release || contains(github.event.head_commit.message, '[release]'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -2,6 +2,8 @@ import 'dart:math' as m;
 
 import 'package:timezone/timezone.dart' as tz;
 
+import 'diyanet.dart';
+
 /// Gebetszeiten für Vilsbiburg – gleiche Berechnung wie Webseite (Diyanet-Methode).
 class Prayer {
   static const lat = 48.4497;
@@ -49,8 +51,24 @@ class Prayer {
     return (365.25 * (y + 4716)).floorToDouble() + (30.6001 * (mo + 1)).floorToDouble() + day + b - 1524.5;
   }
 
-  /// Zeiten als UTC-DateTime für das Datum (y,m,d).
+  /// Woher kamen die zuletzt angezeigten Zeiten? 'diyanet', 'diyanet-onceki-yil' oder 'hesap'
+  static String source = 'diyanet';
+
+  /// Zeiten als UTC-DateTime: zuerst Diyanet-Tabelle, sonst Berechnung.
   static Map<String, DateTime> compute(int year, int month, int day) {
+    try {
+      final d = Diyanet.times(berlin, year, month, day);
+      if (d != null) {
+        source = Diyanet.has(year, month, day) ? 'diyanet' : 'diyanet-onceki-yil';
+        return d;
+      }
+    } catch (_) {}
+    source = 'hesap';
+    return calc(year, month, day);
+  }
+
+  /// Astronomische Berechnung (nur noch Reserve)
+  static Map<String, DateTime> calc(int year, int month, int day) {
     final jd = _julian(year, month, day) - lng / (15 * 24);
     double noon(double t) => _fix(12 - _sun(jd + t / 24)[1], 24);
     double at(double angle, double t, bool ccw) {

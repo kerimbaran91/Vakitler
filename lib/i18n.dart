@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:hijri/hijri_calendar.dart';
 
+import 'diyanet.dart';
+
 /// Sprachen: Türkisch, Deutsch, Arabisch.
 class L {
   /// Vakit isimleri: Arapça ve Almanca (Türkçe = t(k))
@@ -80,6 +82,8 @@ class L {
   }
 
   static String hicri(DateTime d) {
+    final dy = Diyanet.hicri(d.year, d.month, d.day);
+    if (dy != null && code == 'tr') return dy.replaceAll('Rebiulevvel', 'Rebiülevvel').replaceAll('Rebiulahir', 'Rebiülahir');
     try {
       final h = HijriCalendar.fromDate(DateTime(d.year, d.month, d.day));
       final suffix = code == 'ar' ? ' هـ' : (code == 'de' ? ' n. H.' : '');

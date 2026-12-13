@@ -27,6 +27,7 @@ flutter:
   assets:
     - assets/img/
     - assets/daily.json
+    - assets/diyanet_vakitler.json
   fonts:
     - family: Marcellus
       fonts:

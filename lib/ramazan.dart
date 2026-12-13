@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hijri/hijri_calendar.dart';
 
+import 'diyanet.dart';
 import 'prayer.dart';
 
 /// Ramazan / Bayram – wird jedes Jahr automatisch über den Hicri-Kalender erkannt.
@@ -21,9 +22,22 @@ class Ramazan {
     if (_testUntil != null && DateTime.now().isAfter(_testUntil!)) setTest(ramazan: false, bayram: false);
   }
 
-  static HijriCalendar? _h(DateTime d) {
+  static const _ay = ['Muharrem', 'Safer', 'Rebiulevvel', 'Rebiulahir', 'Cemaziyelevvel', 'Cemaziyelahir',
+      'Recep', 'Şaban', 'Ramazan', 'Şevval', 'Zilkade', 'Zilhicce'];
+
+  /// Hicri-Datum: zuerst Diyanet-Tabelle, sonst berechneter Kalender
+  static _H? _h(DateTime d) {
     try {
-      return HijriCalendar.fromDate(DateTime(d.year, d.month, d.day));
+      final s = Diyanet.hicri(d.year, d.month, d.day);
+      if (s != null) {
+        final p = s.split(' ');
+        final mi = _ay.indexOf(p[1]);
+        if (mi >= 0) {
+          return _H(int.parse(p[0]), mi + 1);
+        }
+      }
+      final h = HijriCalendar.fromDate(DateTime(d.year, d.month, d.day));
+      return _H(h.hDay, h.hMonth);
     } catch (_) {
       return null;
     }
@@ -82,4 +96,9 @@ class FastInfo {
   }
 
   int secsLeft(DateTime nowUtc) => target.difference(nowUtc).inSeconds.clamp(0, 999999);
+}
+
+class _H {
+  final int hDay, hMonth;
+  _H(this.hDay, this.hMonth);
 }

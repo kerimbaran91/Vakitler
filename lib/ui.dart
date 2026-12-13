@@ -9,6 +9,8 @@ import 'daily.dart';
 import 'i18n.dart';
 import 'prayer.dart';
 import 'ramazan.dart';
+import 'ramazan_deco.dart';
+import 'reporter.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -99,6 +101,8 @@ class _ScreenState extends State<Screen> {
   @override
   Widget build(BuildContext context) {
     final s = Prayer.status();
+    final blue = Ramazan.dayNo(s.berlin) != null || Ramazan.bayram(s.berlin) || FastInfo.of(s) != null;
+    Pal.blue = blue;
     return Focus(
       focusNode: focus,
       autofocus: true,
@@ -110,12 +114,47 @@ class _ScreenState extends State<Screen> {
           onDoubleTap: () => Win.setFull(!Win.full.value),
           child: Scaffold(
             body: Stack(fit: StackFit.expand, children: [
-              const Positioned.fill(child: BrandBackground()),
+              Positioned.fill(
+                child: blue
+                    ? ColorFiltered(
+                        colorFilter: const ColorFilter.mode(Color(0xFF1B3F8F), BlendMode.color),
+                        child: const BrandBackground(),
+                      )
+                    : const BrandBackground(),
+              ),
               Positioned.fill(
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child: SizedBox(width: designW, height: designH, child: _layout(s)),
+                  child: SizedBox(
+                    width: designW,
+                    height: designH,
+                    child: Stack(children: [
+                      Positioned.fill(child: _layout(s)),
+                      if (blue) const Positioned.fill(child: RamazanDeco()),
+                    ]),
+                  ),
                 ),
+              ),
+              ValueListenableBuilder<String?>(
+                valueListenable: Rep.notice,
+                builder: (_, msg, __) => msg == null
+                    ? const SizedBox.shrink()
+                    : Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 40,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: bg.withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(40),
+                              border: Border.all(color: gold),
+                            ),
+                            child: Text(msg, style: manrope(22, w: 700, color: gold)),
+                          ),
+                        ),
+                      ),
               ),
               ValueListenableBuilder<String?>(
                 valueListenable: Updater.status,
@@ -162,13 +201,19 @@ class _ScreenState extends State<Screen> {
           ValueListenableBuilder<bool>(
             valueListenable: Win.full,
             builder: (_, full, __) => Text(
-              full ? L.t('note') : '${L.t('note')}   ·   ${L.t('escHint')}',
+              full ? _note() : '${_note()}   ·   ${L.t('escHint')}',
               textAlign: TextAlign.center,
               style: manrope(19, color: muted),
             ),
           ),
         ]),
       );
+
+  String _note() => switch (Prayer.source) {
+        'diyanet' => 'Vakitler: Diyanet İşleri Başkanlığı · Vilsbiburg',
+        'diyanet-onceki-yil' => 'Vakitler: Diyanet (geçen yılın tablosu) · 1–2 dk fark olabilir',
+        _ => L.t('note'),
+      };
 
   // ---------- Kopfzeile ----------
   Widget _header(Status s) {

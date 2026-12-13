@@ -161,6 +161,8 @@ class Tray with TrayListener {
     final menu = Menu(items: [
       MenuItem(key: 'full', label: L.t('fullscreen')),
       MenuItem.separator(),
+      MenuItem(key: 'protokol', label: 'Protokol gönder'),
+      MenuItem.separator(),
       MenuItem(key: 'test_ram', label: 'Ramazan modunu dene${Ramazan.testRamazan ? '  ✓' : ''}'),
       MenuItem(key: 'test_bay', label: 'Bayram ekranını dene${Ramazan.testBayram ? '  ✓' : ''}'),
       MenuItem.separator(),
@@ -187,6 +189,8 @@ class Tray with TrayListener {
     switch (item.key) {
       case 'full':
         await Win.showFull();
+      case 'protokol':
+        await Rep.manual();
       case 'test_ram':
         Ramazan.setTest(ramazan: !Ramazan.testRamazan, bayram: false);
         await refresh();

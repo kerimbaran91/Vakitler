@@ -5,6 +5,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 // ---------- Farben (wie Webseite) ----------
 const bg = Color(0xFF06140F);
+
+/// Ramazan-Thema: Karten in Nachtblau statt Grün
+class Pal {
+  static bool blue = false;
+  static Color get card => blue ? const Color(0xFF0C1A38) : const Color(0xFF0C2119);
+}
+
 const bg2 = Color(0xFF0B2A20);
 const gold = Color(0xFFE3BF72);
 const gold2 = Color(0xFFB8903F);
@@ -35,7 +42,7 @@ TextStyle amiri(double size, {Color color = gold}) => TextStyle(fontFamily: 'Ami
 
 /// Glas-Karte
 BoxDecoration glass({double r = 26, bool elevated = true}) => BoxDecoration(
-      color: const Color(0xFF0C2119),
+      color: Pal.card,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -49,7 +56,7 @@ BoxDecoration glass({double r = 26, bool elevated = true}) => BoxDecoration(
     );
 
 Widget glassBox({required Widget child, double r = 26, bool elevated = true, EdgeInsets? padding}) => Container(
-      decoration: glass(r: r, elevated: elevated).copyWith(color: const Color(0xFF0C2119)),
+      decoration: glass(r: r, elevated: elevated).copyWith(color: Pal.card),
       clipBehavior: Clip.antiAlias,
       padding: padding,
       child: child,
