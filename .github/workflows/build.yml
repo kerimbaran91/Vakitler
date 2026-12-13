@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json']
   workflow_dispatch:
+    inputs:
+      release:
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       release:
