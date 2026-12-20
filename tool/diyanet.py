@@ -9,9 +9,19 @@ AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağu
 DBG = pathlib.Path('out'); DBG.mkdir(exist_ok=True)
 
 def get(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return r.read().decode('utf-8', 'replace')
+    # Diyanet antwortet manchmal langsam: bis zu 5 Versuche mit Wartezeit
+    import time
+    last = None
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode('utf-8', 'replace')
+        except Exception as e:
+            last = e
+            print(f'Deneme {attempt + 1} başarısız: {e}')
+            time.sleep(30 * (attempt + 1))
+    raise last
 
 def discover():
     """Vilsbiburg-ID über die Bölge-Auswahl suchen."""
