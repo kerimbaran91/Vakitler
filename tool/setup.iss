@@ -74,7 +74,7 @@ var
 begin
   W := GetSystemMetrics(SM_CXSCREEN);
   H := GetSystemMetrics(SM_CYSCREEN);
-  Splash := CreateCustomForm;
+  Splash := CreateCustomForm(W, H, True, True);
   Splash.BorderStyle := bsNone;
   Splash.Position := poDesigned;
   Splash.Left := 0;
