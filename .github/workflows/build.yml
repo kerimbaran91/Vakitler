@@ -3,7 +3,7 @@ name: Windows derle
 on:
   push:
     branches: [main]
-    paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json']
+    paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json', 'CLAUDE.md']
   workflow_dispatch:
     inputs:
       release:
