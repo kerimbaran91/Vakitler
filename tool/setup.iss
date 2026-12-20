@@ -55,3 +55,64 @@ Filename: "{app}\NamazVakitleri.exe"; Description: "{cm:LaunchProgram,Namaz Vaki
 [UninstallRun]
 Filename: "schtasks"; Parameters: "/Delete /TN ""NamazVakitleri Bekci"" /F"; Flags: runhidden; RunOnceId: "DelTask"
 Filename: "{cmd}"; Parameters: "/C taskkill /F /IM NamazVakitleri.exe"; Flags: runhidden; RunOnceId: "KillApp"
+
+[Code]
+{ Bei automatischen Updates (/SPLASH=1): schwarzer Vollbild-Hinweis statt Desktop }
+const
+  SM_CXSCREEN = 0;
+  SM_CYSCREEN = 1;
+function GetSystemMetrics(nIndex: Integer): Integer;
+  external 'GetSystemMetrics@user32.dll stdcall';
+
+var
+  Splash: TSetupForm;
+
+procedure ShowSplash;
+var
+  T1, T2: TNewStaticText;
+  W, H: Integer;
+begin
+  W := GetSystemMetrics(SM_CXSCREEN);
+  H := GetSystemMetrics(SM_CYSCREEN);
+  Splash := CreateCustomForm;
+  Splash.BorderStyle := bsNone;
+  Splash.Position := poDesigned;
+  Splash.Left := 0;
+  Splash.Top := 0;
+  Splash.ClientWidth := W;
+  Splash.ClientHeight := H;
+  Splash.Color := $0F1406;
+  T1 := TNewStaticText.Create(Splash);
+  T1.Parent := Splash;
+  T1.AutoSize := True;
+  T1.Font.Name := 'Segoe UI';
+  T1.Font.Size := 40;
+  T1.Font.Color := $5FB8D9;
+  T1.Caption := 'Namaz Vakitleri güncelleniyor…';
+  T1.Left := (W - T1.Width) div 2;
+  T1.Top := H div 2 - T1.Height;
+  T2 := TNewStaticText.Create(Splash);
+  T2.Parent := Splash;
+  T2.AutoSize := True;
+  T2.Font.Name := 'Segoe UI';
+  T2.Font.Size := 20;
+  T2.Font.Color := $C8D2CF;
+  T2.Caption := 'Birkaç saniye içinde vakitler tekrar görünecek.';
+  T2.Left := (W - T2.Width) div 2;
+  T2.Top := H div 2 + 20;
+  Splash.Show;
+  Splash.Refresh;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  if ExpandConstant('{param:SPLASH|0}') = '1' then
+    ShowSplash;
+  Result := True;
+end;
+
+procedure DeinitializeSetup();
+begin
+  if Splash <> nil then
+    Splash.Free;
+end;

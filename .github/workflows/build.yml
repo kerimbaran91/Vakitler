@@ -118,6 +118,20 @@ jobs:
           Shot "t3_2027-03-09_bayram" @("--ci", "--test-tarih=2027-03-09", "--test-saat=10:00")
           Shot "t4_2027-03-12_normal" @("--ci", "--test-tarih=2027-03-12", "--test-saat=10:00")
           Shot "t5_2026-07-16_yaz" @("--ci", "--test-tarih=2026-07-16", "--test-saat=22:00")
+          # Güncelleme ekranı testi: kurulumu /SPLASH=1 ile sessiz çalıştır ve ekranı çek
+          $setup = Get-ChildItem out\NamazVakitleri_v*.exe | Select-Object -First 1
+          $ip = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SPLASH=1" -PassThru
+          Start-Sleep -Milliseconds 1500
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("out\guncelleme_ekrani.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          $ip.WaitForExit(120000) | Out-Null
+          "Kurulum çıkış kodu: $($ip.ExitCode)" | Out-File -Append out\shots.txt
+          Start-Sleep -Seconds 8
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           if ("$env:MSG".Contains("[reporttest]")) { Shot "rapor_testi" @("--ci", "--report-test") }
           Get-Content out\shots.txt
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue

@@ -260,7 +260,6 @@ class Updater {
           orElse: () => {});
       final url = asset['browser_download_url'];
       if (url == null) return false;
-      status.value = L.t('updating');
       final file = File('${Directory.systemTemp.path}\\NamazVakitleri_update_$tag.exe');
       final req = await http.Client().send(http.Request('GET', Uri.parse(url)));
       if (req.statusCode != 200) throw _UpdErr('İndirme hatası: HTTP ${req.statusCode}');
@@ -269,9 +268,12 @@ class Updater {
       final want = asset['size'];
       final got = await file.length();
       if (got < 1000000 || (want is int && got != want)) throw _UpdErr('Dosya eksik indi: $got / $want bayt');
+      // Kurz vor einem Gebet nicht installieren (Download kann gedauert haben)
+      if (Prayer.status().secsLeft < 120) return false;
       Rep.updateStarted(appVersion, tag);
+      status.value = 'Güncelleniyor, birkaç saniye…';
       try {
-        await Process.start(file.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],
+        await Process.start(file.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SPLASH=1'],
             mode: ProcessStartMode.detached);
       } catch (e) {
         Prefs.p.remove('upd_pending');
