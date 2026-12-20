@@ -57,6 +57,27 @@ jobs:
           flutter build windows --release --dart-define=PROTOKOL_TOKEN="$PROTOKOL_TOKEN" 2>&1 | tee -a out/build-log.txt
           if [ -n "$PROTOKOL_TOKEN" ]; then echo 'Protokol anahtarı: VAR' >> out/build-log.txt; else echo 'Protokol anahtarı: YOK' >> out/build-log.txt; fi
 
+      - name: Visual C++ dosyalarını programın yanına koy
+        shell: pwsh
+        run: |
+          $rel = "build\windows\x64\runner\Release"
+          foreach ($d in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","msvcp140_1.dll","msvcp140_2.dll","concrt140.dll")) {
+            $src = "C:\Windows\System32\$d"
+            if (Test-Path $src) { Copy-Item $src $rel -Force; "kopyalandı: $d" }
+          }
+          # Kontrol: hangi DLL'ler gerekiyor ve hepsi var mı?
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -like "*Hostx64\x64*" } | Select-Object -First 1
+          $need = @()
+          Get-ChildItem $rel -Include *.exe,*.dll -Recurse | ForEach-Object {
+            $need += (& $dumpbin.FullName /dependents $_.FullName) | Where-Object { $_ -match '^\s+(\S+\.dll)\s*$' } | ForEach-Object { $Matches[1].ToLower() }
+          }
+          $need = $need | Sort-Object -Unique
+          "Gerekli DLL'ler:"; $need
+          $missing = $need | Where-Object { ($_ -match '^(msvcp|vcruntime|concrt)') -and -not (Test-Path "$rel\$_") }
+          "DLL kontrolü: eksik = $($missing -join ', ')" | Tee-Object -Append out\build-log.txt
+          if ($missing) { throw "Eksik Visual C++ DLL: $missing" }
+
       - name: Kurulum dosyası
         shell: pwsh
         run: |

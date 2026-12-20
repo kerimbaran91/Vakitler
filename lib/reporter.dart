@@ -228,7 +228,7 @@ class Rep {
     final problems = g('st_errors') + g('st_crashes');
     final left = Diyanet.daysLeft(Prayer.nowBerlin());
     var status = problems == 0 ? '✅ Her şey yolunda' : '⚠️ Dikkat: ${g('st_errors')} hata, ${g('st_crashes')} çökme';
-    if (left < 20) status += ' · ⚠️ Diyanet tablosu $left gün sonra bitiyor';
+    if (left < 7) status += ' · ⚠️ Diyanet tablosu $left gün sonra bitiyor';
     final since = DateTime.tryParse(_p.getString('st_since') ?? '');
     final rss = (ProcessInfo.currentRss / 1048576).toStringAsFixed(0);
     final maxRss = (ProcessInfo.maxRss / 1048576).toStringAsFixed(0);
