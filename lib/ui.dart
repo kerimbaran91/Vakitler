@@ -13,6 +13,7 @@ import 'ramazan_deco.dart';
 import 'reporter.dart';
 import 'services.dart';
 import 'theme.dart';
+import 'version.dart';
 
 /// Entwurfsgröße: Full-HD. Alles wird passend zum Bildschirm skaliert.
 const designW = 1920.0, designH = 1080.0;
@@ -131,6 +132,12 @@ class _ScreenState extends State<Screen> {
                     child: Stack(children: [
                       Positioned.fill(child: _layout(s)),
                       if (blue) const Positioned.fill(child: RamazanDeco()),
+                      // Version klein unten rechts – vor Ort ohne Maus ablesbar
+                      Positioned(
+                        right: 26,
+                        bottom: 12,
+                        child: Text('v$appVersion', style: manrope(17, w: 600, color: muted.withValues(alpha: 0.75))),
+                      ),
                     ]),
                   ),
                 ),
