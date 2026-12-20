@@ -102,6 +102,7 @@ class Rep {
           'Bu kayıt GitHub\'daki derleme sırasında otomatik test için açıldı. Silinebilir.${_info()}'));
     }
     if (_ci) return;
+    _checkUpdateResult();
     _heartbeat();
     _beat = Timer.periodic(const Duration(minutes: 1), (_) => _heartbeat());
     _daily = Timer.periodic(const Duration(minutes: 1), (_) => _checkDaily());
@@ -280,23 +281,86 @@ class Rep {
     notice.value = 'Protokol gönderiliyor…';
     int g(String k) => _p.getInt(k) ?? 0;
     final up = DateTime.now().difference(_started);
-    final body = StringBuffer()
-      ..writeln('Bu protokol programın menüsünden elle gönderildi.')
-      ..writeln()
-      ..writeln('| | |')
-      ..writeln('|---|---|')
-      ..writeln('| Sürüm | v$appVersion |')
-      ..writeln('| Aralıksız çalışma | ${up.inHours} sa ${up.inMinutes % 60} dk |')
-      ..writeln('| Bugün başlatma / çökme / hata | ${g('st_starts')} / ${g('st_crashes')} / ${g('st_errors')} |')
-      ..writeln('| Bellek (program) | ${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)} MB |')
-      ..writeln('| Vakit kaynağı | ${_kaynak()} |')
-      ..writeln(_info(table: true))
-      ..writeln()
-      ..writeln('<details><summary>Son 100 satır protokol</summary>\n\n```\n${_tail(100).join('\n')}\n```\n</details>');
-    final n = await _issue('📨 Elle gönderilen protokol (v$appVersion)', body.toString());
+    final body = 'Bu protokol programın menüsünden elle gönderildi.\n\n${_statusTable(100)}';
+    final n = await _issue('📨 Elle gönderilen protokol (v$appVersion)', body);
     log(n != null ? 'Elle protokol gönderildi #$n' : 'Elle protokol gönderilemedi');
     notice.value = n != null ? 'Protokol gönderildi ✓' : 'Protokol gönderilemedi (internet?)';
     Future.delayed(const Duration(seconds: 5), () => notice.value = null);
+  }
+
+  /// Durum tablosu + letzte Protokollzeilen (für Elle-/Update-Berichte)
+  static String _statusTable(int lines) {
+    int g(String k) => _p.getInt(k) ?? 0;
+    final up = DateTime.now().difference(_started);
+    return (StringBuffer()
+          ..writeln('| | |')
+          ..writeln('|---|---|')
+          ..writeln('| Sürüm | v$appVersion |')
+          ..writeln('| Aralıksız çalışma | ${up.inHours} sa ${up.inMinutes % 60} dk |')
+          ..writeln('| Bugün başlatma / çökme / hata | ${g('st_starts')} / ${g('st_crashes')} / ${g('st_errors')} |')
+          ..writeln('| Bellek (program) | ${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)} MB |')
+          ..writeln('| Vakit kaynağı | ${_kaynak()} |')
+          ..writeln(_info(table: true))
+          ..writeln()
+          ..writeln('<details><summary>Son $lines satır protokol</summary>\n\n```\n${_tail(lines).join('\n')}\n```\n</details>'))
+        .toString();
+  }
+
+  // ---------------- Update-Berichte ----------------
+
+  /// Vor dem Start des Installers merken, wohin aktualisiert wird.
+  static void updateStarted(String from, String to) {
+    if (!_ready) return;
+    log('Güncelleme başlıyor: v$from → $to');
+    _p.setString('upd_pending', jsonEncode({'from': from, 'to': to, 'at': DateTime.now().toIso8601String()}));
+    updated(from, to);
+  }
+
+  /// Fehler beim Herunterladen/Starten des Updates (max. 1 Bericht pro Version und Tag)
+  static void updateFailed(String to, String reason) {
+    if (!_ready) return;
+    log('Güncelleme hatası ($to): $reason');
+    final key = '$to ${DateTime.now().toIso8601String().substring(0, 10)}';
+    if (_p.getString('upd_fail_sent') == key) return;
+    _p.setString('upd_fail_sent', key);
+    _issue('❌ Güncelleme başarısız: v$appVersion → $to',
+        'Güncelleme yapılamadı. Program eski sürümle çalışmaya devam ediyor ve 10 dakika sonra tekrar deneyecek.\n\n**Sebep:** `$reason`\n\n${_statusTable(40)}');
+  }
+
+  /// Nach dem Neustart: war das Update erfolgreich?
+  static void _checkUpdateResult() {
+    final lastVer = _p.getString('lastVersion');
+    _p.setString('lastVersion', appVersion);
+    final raw = _p.getString('upd_pending');
+    if (raw == null) {
+      // Sürüm değişti ama bekleyen kayıt yok (eski sürümden ya da elle kurulum)
+      if (lastVer != null && lastVer != appVersion) {
+        log('Yeni sürüm çalışıyor: v$lastVer → v$appVersion');
+        Future.delayed(const Duration(seconds: 20), () => _issue('✅ Güncelleme başarılı: v$lastVer → v$appVersion',
+            'Program yeni sürümle başladı.\n\n${_statusTable(40)}'));
+      }
+      return;
+    }
+    _p.remove('upd_pending');
+    Map<String, dynamic> j;
+    try {
+      j = jsonDecode(raw);
+    } catch (_) {
+      return;
+    }
+    final to = (j['to'] ?? '').toString().replaceAll('v', '');
+    final from = (j['from'] ?? '').toString();
+    final at = DateTime.tryParse(j['at'] ?? '');
+    final secs = at == null ? null : DateTime.now().difference(at).inSeconds;
+    if (to == appVersion) {
+      log('Güncelleme başarılı: v$from → v$appVersion');
+      Future.delayed(const Duration(seconds: 20), () => _issue('✅ Güncelleme başarılı: v$from → v$appVersion',
+          'Güncelleme kuruldu ve program yeni sürümle yeniden başladı${secs == null ? '' : ' (ekran yaklaşık $secs saniye kapalıydı)'}.\n\n${_statusTable(40)}'));
+    } else {
+      log('Güncelleme tamamlanmadı: hedef v$to, çalışan v$appVersion');
+      Future.delayed(const Duration(seconds: 20), () => _issue('❌ Güncelleme tamamlanmadı: v$from → v$to',
+          'Kurulum başlatıldı ama program hâlâ eski sürümle (v$appVersion) açıldı. Kurulum yarıda kalmış olabilir. Program 10 dakika sonra tekrar deneyecek.\n\n${_statusTable(60)}'));
+    }
   }
 
   static String _info({bool table = false}) {

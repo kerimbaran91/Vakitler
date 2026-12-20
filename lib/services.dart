@@ -224,6 +224,7 @@ Future<void> quitApp({String why = 'Çıkış'}) async {
 class Updater {
   static final status = ValueNotifier<String?>(null);
   static bool _busy = false;
+  static String? _target;
 
   static void start() {
     Future.delayed(const Duration(seconds: 20), check);
@@ -253,6 +254,7 @@ class Updater {
       final j = jsonDecode(r.body);
       final tag = (j['tag_name'] ?? '').toString();
       if (!newer(tag, appVersion)) return false;
+      _target = tag;
       final asset = (j['assets'] as List).cast<Map>().firstWhere(
           (a) => a['name'].toString().toLowerCase().endsWith('.exe'),
           orElse: () => {});
@@ -261,13 +263,20 @@ class Updater {
       status.value = L.t('updating');
       final file = File('${Directory.systemTemp.path}\\NamazVakitleri_update_$tag.exe');
       final req = await http.Client().send(http.Request('GET', Uri.parse(url)));
-      if (req.statusCode != 200) throw 'download';
+      if (req.statusCode != 200) throw _UpdErr('İndirme hatası: HTTP ${req.statusCode}');
       final sink = file.openWrite();
       await req.stream.pipe(sink);
-      if (await file.length() < 1000000) throw 'size';
-      await Process.start(file.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],
-          mode: ProcessStartMode.detached);
-      Rep.updated(appVersion, tag);
+      final want = asset['size'];
+      final got = await file.length();
+      if (got < 1000000 || (want is int && got != want)) throw _UpdErr('Dosya eksik indi: $got / $want bayt');
+      Rep.updateStarted(appVersion, tag);
+      try {
+        await Process.start(file.path, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],
+            mode: ProcessStartMode.detached);
+      } catch (e) {
+        Prefs.p.remove('upd_pending');
+        throw _UpdErr('Kurulum başlatılamadı: $e');
+      }
       await Future.delayed(const Duration(milliseconds: 400));
       await quitApp(why: 'Güncelleme $tag');
       return true;
@@ -279,6 +288,10 @@ class Updater {
       Rep.offline();
       status.value = null;
       return false;
+    } on _UpdErr catch (e) {
+      Rep.updateFailed(_target ?? '?', e.msg);
+      status.value = null;
+      return false;
     } catch (e) {
       Rep.log('Güncelleme hatası: $e');
       status.value = null;
@@ -287,4 +300,9 @@ class Updater {
       _busy = false;
     }
   }
+}
+
+class _UpdErr {
+  final String msg;
+  _UpdErr(this.msg);
 }
