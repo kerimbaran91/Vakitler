@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
+import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -27,6 +29,8 @@ class Prefs {
   }
 
   static bool get autoUpdate => p.getBool('autoUpdate') ?? true;
+  static bool get front => p.getBool('hepOnde') ?? true;
+  static set front(bool v) => p.setBool('hepOnde', v);
   static set autoUpdate(bool v) => p.setBool('autoUpdate', v);
   static Future<void> setLangSilent(String c) async {
     L.lang.value = c;
@@ -69,14 +73,42 @@ class Win with WindowListener {
     try {
       await windowManager.setFullScreen(true).timeout(const Duration(seconds: 5));
       full.value = true;
+      await _applyFront();
     } catch (_) {}
     await Tray.refresh();
+    _guard ??= Timer.periodic(const Duration(seconds: 30), (_) => _check());
+  }
+
+  static Timer? _guard;
+
+  /// Im Vollbild immer ganz vorne (falls eingeschaltet), als Fenster nicht.
+  static Future<void> _applyFront() async {
+    try {
+      await windowManager.setAlwaysOnTop(full.value && Prefs.front);
+    } catch (_) {}
+  }
+
+  /// Alle 30 s: vorne bleiben; nach 10 Min. ohne Eingabe zurück ins Vollbild.
+  static Future<void> _check() async {
+    try {
+      if (full.value) {
+        if (!Prefs.front) return;
+        if (await windowManager.isMinimized()) await windowManager.restore();
+        if (!await windowManager.isVisible()) await windowManager.show();
+        // kurz aus/an schiebt das Fenster wieder an die Spitze der Vordergrund-Fenster
+        await windowManager.setAlwaysOnTop(false);
+        await windowManager.setAlwaysOnTop(true);
+      } else if (Idle.seconds() >= 600) {
+        await setFull(true);
+      }
+    } catch (_) {}
   }
 
   static Future<void> setFull(bool v) async {
     full.value = v;
     if (!await windowManager.isVisible()) await windowManager.show();
     await windowManager.setFullScreen(v);
+    await _applyFront();
     if (!v) {
       await windowManager.setSize(const Size(1280, 720));
       await windowManager.center();
@@ -96,6 +128,7 @@ class Win with WindowListener {
   @override
   void onWindowLeaveFullScreen() {
     full.value = false;
+    _applyFront();
     Tray.refresh();
   }
 
@@ -167,6 +200,7 @@ class Tray with TrayListener {
       MenuItem(key: 'test_bay', label: 'Bayram ekranını dene${Ramazan.testBayram ? '  ✓' : ''}'),
       MenuItem.separator(),
       MenuItem(key: 'auto', label: '${L.t('autostart')}${auto ? '  ✓' : ''}'),
+      MenuItem(key: 'front', label: 'Hep önde${Prefs.front ? '  ✓' : ''}'),
       MenuItem(key: 'upd', label: '${L.t('autoupdate')}${Prefs.autoUpdate ? '  ✓' : ''}'),
       MenuItem(key: 'ver', label: '${L.t('version')} $appVersion', disabled: true),
       MenuItem.separator(),
@@ -199,6 +233,10 @@ class Tray with TrayListener {
         await refresh();
       case 'auto':
         await Autostart.set(!await Autostart.enabled());
+      case 'front':
+        Prefs.front = !Prefs.front;
+        await Win._applyFront();
+        await refresh();
       case 'upd':
         Prefs.autoUpdate = !Prefs.autoUpdate;
         await refresh();
@@ -307,4 +345,29 @@ class Updater {
 class _UpdErr {
   final String msg;
   _UpdErr(this.msg);
+}
+
+/// Zeit seit der letzten Maus-/Tastatureingabe am ganzen PC (Windows).
+class Idle {
+  static int Function(Pointer<Uint32>)? _gli;
+  static int Function()? _tick;
+
+  static int seconds() {
+    try {
+      _gli ??= DynamicLibrary.open('user32.dll')
+          .lookupFunction<Int32 Function(Pointer<Uint32>), int Function(Pointer<Uint32>)>('GetLastInputInfo');
+      _tick ??= DynamicLibrary.open('kernel32.dll').lookupFunction<Uint32 Function(), int Function()>('GetTickCount');
+      final p = calloc<Uint32>(2);
+      try {
+        p[0] = 8; // cbSize
+        if (_gli!(p) == 0) return 0;
+        final diff = (_tick!() - p[1]) & 0xFFFFFFFF;
+        return diff ~/ 1000;
+      } finally {
+        calloc.free(p);
+      }
+    } catch (_) {
+      return 0;
+    }
+  }
 }
