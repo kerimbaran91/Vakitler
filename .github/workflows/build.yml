@@ -118,6 +118,21 @@ jobs:
           Shot "t3_2027-03-09_bayram" @("--ci", "--test-tarih=2027-03-09", "--test-saat=10:00")
           Shot "t4_2027-03-12_normal" @("--ci", "--test-tarih=2027-03-12", "--test-saat=10:00")
           Shot "t5_2026-07-16_yaz" @("--ci", "--test-tarih=2026-07-16", "--test-saat=22:00")
+          # Saat testi: PC-Uhr 7 Minuten vorstellen – der Bildschirm muss trotzdem die echte Zeit zeigen
+          Set-Date -Adjust ([TimeSpan]::FromMinutes(7)) | Out-Null
+          $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
+          Start-Sleep -Seconds 15
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("out\saat_test.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          $pcNow = Get-Date
+          Set-Date -Adjust ([TimeSpan]::FromMinutes(-7)) | Out-Null
+          "saat_test: PC-Uhr zeigte $($pcNow.ToString('HH:mm:ss')) (7 Min. vor), echte Zeit $((Get-Date).ToString('HH:mm:ss'))" | Out-File -Append out\shots.txt
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
           # Hep önde testi: Programm starten, dann Notepad öffnen – die Zeiten müssen vorne bleiben
           $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
           Start-Sleep -Seconds 10

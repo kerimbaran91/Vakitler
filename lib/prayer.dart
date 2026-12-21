@@ -112,7 +112,9 @@ class Prayer {
   /// Heutiges Datum in Berlin
   /// Nur für Tests: Uhrzeit verschieben
   static Duration offset = Duration.zero;
-  static tz.TZDateTime nowBerlin() => tz.TZDateTime.now(berlin).add(offset);
+  /// Korrektur der PC-Uhr nach GitHub-Zeit (siehe clock.dart)
+  static Duration net = Duration.zero;
+  static tz.TZDateTime nowBerlin() => tz.TZDateTime.now(berlin).add(offset + net);
 
   static Map<String, DateTime> forBerlinDate(tz.TZDateTime d) => compute(d.year, d.month, d.day);
 
@@ -124,7 +126,7 @@ class Prayer {
 
   /// Aktueller Stand: heutige Zeiten, nächstes Gebet, aktueller Index.
   static Status status() {
-    final now = DateTime.now().toUtc().add(offset);
+    final now = DateTime.now().toUtc().add(offset + net);
     final b = nowBerlin();
     final today = forBerlinDate(b);
     final nextIdx = keys.indexWhere((k) => today[k]!.isAfter(now));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'clock.dart';
 import 'daily.dart';
 import 'diyanet.dart';
 import 'prayer.dart';
@@ -45,6 +46,7 @@ Future<void> _main(List<String> args) async {
   runApp(const VakitApp());
   await Tray.init();
   if (!args.contains('--nofull')) Win.goFullAfterStart();
+  Clock.start();
   Updater.start();
   Future.delayed(const Duration(seconds: 45), Rep.ensureWatchdog);
 }

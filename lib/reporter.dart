@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'clock.dart';
 import 'diyanet.dart';
 import 'prayer.dart';
 import 'version.dart';
@@ -251,6 +252,7 @@ class Rep {
       ..writeln('| Güncelleme | ${ups.isEmpty ? 'yok' : ups.join(', ')} |')
       ..writeln('| Bellek (program) | $rss MB (en fazla $maxRss MB) |')
       ..writeln('| Vakit kaynağı | ${_kaynak()} |')
+      ..writeln('| PC saati | ${Clock.report()} |')
       ..writeln(_info(table: true));
     if (errs.isNotEmpty) {
       body.writeln('\n**Hatalar:**');
@@ -300,6 +302,7 @@ class Rep {
           ..writeln('| Bugün başlatma / çökme / hata | ${g('st_starts')} / ${g('st_crashes')} / ${g('st_errors')} |')
           ..writeln('| Bellek (program) | ${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)} MB |')
           ..writeln('| Vakit kaynağı | ${_kaynak()} |')
+          ..writeln('| PC saati | ${Clock.report()} |')
           ..writeln(_info(table: true))
           ..writeln()
           ..writeln('<details><summary>Son $lines satır protokol</summary>\n\n```\n${_tail(lines).join('\n')}\n```\n</details>'))
