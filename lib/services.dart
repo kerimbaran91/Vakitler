@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi';
+import 'dart:ffi' as ffi;
 import 'dart:io';
 
-import 'package:ffi/ffi.dart';
+import 'package:ffi/ffi.dart' show calloc;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -349,15 +349,15 @@ class _UpdErr {
 
 /// Zeit seit der letzten Maus-/Tastatureingabe am ganzen PC (Windows).
 class Idle {
-  static int Function(Pointer<Uint32>)? _gli;
+  static int Function(ffi.Pointer<ffi.Uint32>)? _gli;
   static int Function()? _tick;
 
   static int seconds() {
     try {
-      _gli ??= DynamicLibrary.open('user32.dll')
-          .lookupFunction<Int32 Function(Pointer<Uint32>), int Function(Pointer<Uint32>)>('GetLastInputInfo');
-      _tick ??= DynamicLibrary.open('kernel32.dll').lookupFunction<Uint32 Function(), int Function()>('GetTickCount');
-      final p = calloc<Uint32>(2);
+      _gli ??= ffi.DynamicLibrary.open('user32.dll')
+          .lookupFunction<ffi.Int32 Function(ffi.Pointer<ffi.Uint32>), int Function(ffi.Pointer<ffi.Uint32>)>('GetLastInputInfo');
+      _tick ??= ffi.DynamicLibrary.open('kernel32.dll').lookupFunction<ffi.Uint32 Function(), int Function()>('GetTickCount');
+      final p = calloc<ffi.Uint32>(2);
       try {
         p[0] = 8; // cbSize
         if (_gli!(p) == 0) return 0;
