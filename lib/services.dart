@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:ffi' as ffi;
 import 'dart:io';
 
-import 'package:ffi/ffi.dart' show calloc;
+import 'package:ffi/ffi.dart' show calloc, Utf16, StringUtf16Pointer;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -88,16 +88,15 @@ class Win with WindowListener {
     } catch (_) {}
   }
 
-  /// Alle 30 s: vorne bleiben; nach 10 Min. ohne Eingabe zurück ins Vollbild.
+  /// Alle 30 s: nur eingreifen, wenn wirklich nötig (kein Aus/An mehr – das ließ den Bildschirm flackern).
   static Future<void> _check() async {
     try {
       if (full.value) {
         if (!Prefs.front) return;
         if (await windowManager.isMinimized()) await windowManager.restore();
         if (!await windowManager.isVisible()) await windowManager.show();
-        // kurz aus/an schiebt das Fenster wieder an die Spitze der Vordergrund-Fenster
-        await windowManager.setAlwaysOnTop(false);
-        await windowManager.setAlwaysOnTop(true);
+        // Nur wenn Windows das „vorne“ entfernt hat, wieder setzen
+        if (!Native.isTopmost()) await windowManager.setAlwaysOnTop(true);
       } else if (Idle.seconds() >= 600) {
         await setFull(true);
       }
@@ -368,6 +367,36 @@ class Idle {
       }
     } catch (_) {
       return 0;
+    }
+  }
+}
+
+/// Kleine Windows-Abfragen ohne sichtbare Wirkung.
+class Native {
+  static int _hwnd = 0;
+
+  /// Ist unser Fenster als „immer vorne“ markiert?
+  static bool isTopmost() {
+    try {
+      final u = ffi.DynamicLibrary.open('user32.dll');
+      if (_hwnd == 0) {
+        final find = u.lookupFunction<ffi.IntPtr Function(ffi.Pointer<Utf16>, ffi.Pointer<Utf16>),
+            int Function(ffi.Pointer<Utf16>, ffi.Pointer<Utf16>)>('FindWindowW');
+        final c = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16();
+        final t = 'Namaz Vakitleri'.toNativeUtf16();
+        try {
+          _hwnd = find(c, t);
+        } finally {
+          calloc.free(c);
+          calloc.free(t);
+        }
+        if (_hwnd == 0) return true; // unbekannt → nichts anfassen
+      }
+      final gwl = u.lookupFunction<ffi.IntPtr Function(ffi.IntPtr, ffi.Int32), int Function(int, int)>('GetWindowLongPtrW');
+      const gwlExStyle = -20, wsExTopmost = 0x8;
+      return gwl(_hwnd, gwlExStyle) & wsExTopmost != 0;
+    } catch (_) {
+      return true;
     }
   }
 }

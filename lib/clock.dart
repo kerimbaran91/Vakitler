@@ -36,8 +36,10 @@ class Clock {
       if (_samples.length > 3) _samples.removeAt(0);
       final sorted = List.of(_samples)..sort();
       final median = sorted[sorted.length ~/ 2];
-      // Unter 2 Sekunden: PC-Uhr gilt als genau
-      Prayer.net = median.abs() < 2000 ? Duration.zero : Duration(milliseconds: median);
+      // Unter 2 Sekunden: PC-Uhr gilt als genau. Kleine Schwankungen (< 1,5 s) nicht übernehmen,
+      // damit Uhr und Countdown nicht hin- und herspringen.
+      final target = median.abs() < 2000 ? 0 : median;
+      if ((target - Prayer.net.inMilliseconds).abs() >= 1500) Prayer.net = Duration(milliseconds: target);
       lastSync = DateTime.now();
       lastError = null;
     } catch (e) {
@@ -50,7 +52,7 @@ class Clock {
     if (lastSync == null) return 'GitHub saati alınamadı${lastError == null ? '' : ' ($lastError)'} – PC saati kullanılıyor';
     final ms = _samples.isEmpty ? 0 : _samples.last;
     final s = (ms / 1000).round();
-    if (Prayer.net == Duration.zero) return 'doğru (fark $s sn)';
+    if (s.abs() < 30) return 'doğru (fark $s sn${Prayer.net == Duration.zero ? '' : ', ekranda düzeltildi'})';
     final a = s.abs();
     final txt = a >= 120 ? '${(a / 60).round()} dk' : '$a sn';
     return '⚠️ PC saati $txt ${s > 0 ? 'geri' : 'ileri'} – ekran GitHub saatini kullanıyor';
