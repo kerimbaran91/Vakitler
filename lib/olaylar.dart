@@ -156,6 +156,7 @@ class Native {
 class Olay {
   static String? _screen, _fg;
   static int slow = 0, frames = 0, worst = 0;
+  static int peak = 0; // längste Zeichenzeit seit Aufnahmebeginn
   static DateTime _lastSlowLog = DateTime(2000);
   static int _nativeRead = 0;
   static File? _native;
@@ -182,6 +183,7 @@ class Olay {
       frames++;
       final ms = t.totalSpan.inMilliseconds;
       if (ms > worst) worst = ms;
+      if (ms > peak) peak = ms;
       if (ms < 300) continue;
       slow++;
       final now = DateTime.now();

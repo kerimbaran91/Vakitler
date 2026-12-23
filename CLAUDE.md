@@ -22,6 +22,7 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 ## Protokolle (privates Repo kerimbaran91/Vakitler-Protokoll, Issues)
 - `💥` Absturz, `⚠️ Hata` Fehler, `❌ Güncelleme …` Update-Problem, `✅ Güncelleme başarılı`, `📨` manuell, `📋 Günlük raporlar – <Monat>` (Tagesbericht 02:00 als Kommentar; „gecikmeli“ = PC war nachts aus).
 - `👁 Ekran olayı`: Bildschirm-Ereignis, das ein Flackern erklären kann (fremdes Fenster davor, Auflösung/Bildschirm gewechselt …), höchstens alle 2 Std./4 pro Tag. Tagesbericht enthält auch Grafikkarte, Treiberfehler und die letzten 200 Protokollzeilen (nur Programmnamen, nie Fenstertitel).
+- `🎥`: 10-s-Aufnahme beim Vakit-Wechsel (`lib/kayit.dart`, Video als AVI in `kayit/` des Protokoll-Repos). Auffällige immer (max. 2/Tag), saubere nur İkindi bis 31.12.2026; Ergebnis jeder Aufnahme steht im Protokoll („Kayıt bitti: …“). Sieht nur, was Windows zeichnet, nicht Fernseher/Kabel. Aufblitzen < 70 ms kann fehlen.
 - „Hep önde“ NIE periodisch aus-/einschalten (v1.5.6–1.5.8, Verdacht auf Flackern); nur bei echter Verdeckung `Native.raise()`.
 - Lesen: `gh api "repos/kerimbaran91/Vakitler-Protokoll/issues?state=all&per_page=30"` und `.../issues/<n>/comments`.
 - Kerim-PC ist oft aus – fehlende Berichte von dort sind normal. Fehlende Berichte von MUSLIMGEMEINDE sind ein Warnsignal (PC aus / kein Internet / Programm läuft nicht).
@@ -35,4 +36,4 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 4. Nach dem Release prüfen, ob von MUSLIMGEMEINDE ein `✅ Güncelleme başarılı` kommt (ca. 10–20 Min.). Kommt `❌`, sofort Ursache suchen; notfalls die vorige Version als neue höhere Version neu veröffentlichen (Rollback).
 5. Kerim danach kurz auf Deutsch informieren: was war, was geändert, welche Version. Installer-Datei mit Versionsnummer im Dateinamen mitschicken.
 6. Unsicher oder größere Änderung nötig → nichts veröffentlichen, Kerim das Problem und den Lösungsvorschlag schreiben.
-7. Geheimnisse nie ausgeben: Secret `PROTOKOL_TOKEN` (nur Issues im Protokoll-Repo).
+7. Geheimnisse nie ausgeben: Secret `PROTOKOL_TOKEN` (nur Issues und Contents im Protokoll-Repo).

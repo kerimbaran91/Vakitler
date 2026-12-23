@@ -12,6 +12,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'i18n.dart';
+import 'kayit.dart';
 import 'olaylar.dart';
 import 'prayer.dart';
 import 'ramazan.dart';
@@ -322,7 +323,7 @@ class Updater {
   static Future<bool> check({bool force = false}) async {
     if (_busy || (!Prefs.autoUpdate && !force)) return false;
     // Kurz vor einem Gebet nicht aktualisieren (Bildschirm wäre kurz schwarz)
-    if (!force && Prayer.status().secsLeft < 120) return false;
+    if (Kayit.active || (!force && Prayer.status().secsLeft < 120)) return false;
     _busy = true;
     try {
       final r = await http.get(Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
@@ -346,7 +347,7 @@ class Updater {
       final got = await file.length();
       if (got < 1000000 || (want is int && got != want)) throw _UpdErr('Dosya eksik indi: $got / $want bayt');
       // Kurz vor einem Gebet nicht installieren (Download kann gedauert haben)
-      if (Prayer.status().secsLeft < 120) return false;
+      if (Kayit.active || Prayer.status().secsLeft < 120) return false;
       Rep.updateStarted(appVersion, tag);
       status.value = 'Güncelleniyor, birkaç saniye…';
       try {

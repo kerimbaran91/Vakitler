@@ -451,6 +451,40 @@ class Rep {
     return null;
   }
 
+  // ---------------- Aufnahmen ----------------
+
+  /// Aufnahme ins private Protokoll-Repo laden: auffällige immer (max. 2 pro Tag),
+  /// unauffällige nur zur İkindi-Zeit und nur bis 31.12.2026 (Suche nach dem Flackern).
+  static Future<void> recording(File f, String name, String vakit, String text,
+      {required bool suspicious, bool force = false}) async {
+    if (_token.isEmpty || (_ci && !force)) return;
+    final now = DateTime.now(), day = now.toIso8601String().substring(0, 10);
+    if (!force) {
+      if (suspicious) {
+        final n = _p.getString('rec_day') == day ? (_p.getInt('rec_n') ?? 0) : 0;
+        if (n >= 2) return;
+        _p.setString('rec_day', day);
+        _p.setInt('rec_n', n + 1);
+      } else if (vakit != 'ikindi' || now.isAfter(DateTime(2027))) {
+        return;
+      }
+    }
+    final path = 'kayit/${force ? 'test-' : ''}$name';
+    String up;
+    try {
+      final r = await http
+          .put(Uri.parse('https://api.github.com/repos/$_repo/contents/$path'),
+              headers: _h, body: jsonEncode({'message': 'Kayıt $name', 'content': base64Encode(f.readAsBytesSync())}))
+          .timeout(const Duration(minutes: 2));
+      up = r.statusCode == 201 ? 'video: `$path`' : 'video gönderilemedi (${r.statusCode})';
+    } catch (e) {
+      up = 'video gönderilemedi ($e)';
+    }
+    log('Kayıt: $up');
+    if (force) return;
+    await _issue('🎥 ${suspicious ? 'TİTREME' : 'Temiz'}: $vakit kaydı $day (v$appVersion)', '$text\n\n$up\n\n${_statusTable(80)}');
+  }
+
   // ---------------- Bekçi (Aufgabenplanung) ----------------
 
   /// Legt einmal pro Version eine Windows-Aufgabe an, die alle 5 Minuten
