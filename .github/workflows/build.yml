@@ -118,6 +118,28 @@ jobs:
           Shot "t3_2027-03-09_bayram" @("--ci", "--test-tarih=2027-03-09", "--test-saat=10:00")
           Shot "t4_2027-03-12_normal" @("--ci", "--test-tarih=2027-03-12", "--test-saat=10:00")
           Shot "t5_2026-07-16_yaz" @("--ci", "--test-tarih=2026-07-16", "--test-saat=22:00")
+          # Flacker-Test: 75 s lang 4 Bilder/s vom unteren Bildschirmrand (Taskleiste) und der Bildmitte
+          $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
+          Start-Sleep -Seconds 8
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $strip = New-Object System.Drawing.Rectangle 0, ($b.Height - 50), $b.Width, 50
+          $base = $null; $bad = @(); $frames = 0
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          while ($sw.Elapsed.TotalSeconds -lt 75) {
+            $bmp = New-Object System.Drawing.Bitmap $strip.Width, $strip.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($strip.Location, [System.Drawing.Point]::Empty, $strip.Size)
+            $sum = 0
+            for ($x = 5; $x -lt $strip.Width; $x += 40) { for ($y = 5; $y -lt 50; $y += 10) { $c = $bmp.GetPixel($x, $y); $sum += $c.R + $c.G + $c.B } }
+            if ($base -eq $null) { $base = $sum }
+            $dev = [Math]::Abs($sum - $base) / [Math]::Max(1, $base)
+            if ($dev -gt 0.15) { $bad += "{0:N1}s ({1:P0})" -f $sw.Elapsed.TotalSeconds, $dev; $bmp.Save("out\\flacker_$($bad.Count).png", [System.Drawing.Imaging.ImageFormat]::Png) }
+            $g.Dispose(); $bmp.Dispose(); $frames++
+            Start-Sleep -Milliseconds 200
+          }
+          "Flacker-Test: $frames Bilder, auffällig: $($bad.Count) -> $($bad -join ', ')" | Out-File -Append out\shots.txt
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
           # Saat testi: PC-Uhr 7 Minuten vorstellen – der Bildschirm muss trotzdem die echte Zeit zeigen
           Set-Date -Adjust ([TimeSpan]::FromMinutes(7)) | Out-Null
           $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
