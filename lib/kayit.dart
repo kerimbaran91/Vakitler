@@ -30,7 +30,12 @@ class Kayit {
   static bool active = false;
   static String? _done;
 
-  static void start({bool forceSend = false}) {
+  static void start({bool forceSend = false, bool istekTest = false}) {
+    // Aufnahme auf Anfrage: Eintrag "🎬 Kayıt iste: <PC-Name>" im Protokoll-Repo
+    if (Rep.enabled || istekTest) {
+      final pc = istekTest ? 'TEST' : Rep.device;
+      Timer.periodic(Duration(seconds: istekTest ? 10 : 90), (_) => _istek(pc));
+    }
     Timer.periodic(const Duration(milliseconds: 500), (_) {
       final s = Prayer.status();
       if (s.secsLeft == 15) Olay.peak = 0;
@@ -42,7 +47,25 @@ class Kayit {
     });
   }
 
-  static Future<void> _run(String vakit, DateTime at, bool forceSend) async {
+  static bool _asking = false;
+  static Future<void> _istek(String pc) async {
+    // Kurz vor einem Vakit nicht: die automatische Aufnahme hat Vorrang
+    if (active || _asking || Prayer.status().secsLeft < 180) return;
+    _asking = true;
+    try {
+      final n = await Rep.recordingRequest(pc);
+      if (n == null || active) return;
+      if (!Win.full.value) {
+        await Rep.answerRequest(n, 'Kayıt yapılmadı: program tam ekranda değil.');
+        return;
+      }
+      await _run('istek', DateTime.now(), false, request: n);
+    } finally {
+      _asking = false;
+    }
+  }
+
+  static Future<void> _run(String vakit, DateTime at, bool forceSend, {int? request}) async {
     active = true;
     try {
       final dir = Directory('${Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path}\\NamazVakitleri\\kayit')
@@ -65,9 +88,15 @@ class Kayit {
       for (final f in files.take(files.length > 12 ? files.length - 12 : 0)) {
         f.deleteSync();
       }
-      await Rep.recording(File(path), name, vakit, text, suspicious: !clean, force: forceSend);
+      if (request != null) {
+        final up = await Rep.uploadRecording(File(path), 'kayit/$name');
+        await Rep.answerRequest(request, '$text\n\n${r.frames} kare, en uzun ara ${r.maxGapMs} ms\n\n$up');
+      } else {
+        await Rep.recording(File(path), name, vakit, text, suspicious: !clean, force: forceSend);
+      }
     } catch (e) {
       Rep.log('Kayıt yapılamadı: $e');
+      if (request != null) await Rep.answerRequest(request, 'Kayıt yapılamadı: $e');
     } finally {
       active = false;
     }

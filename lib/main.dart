@@ -49,7 +49,7 @@ Future<void> _main(List<String> args) async {
   await Tray.init();
   if (!args.contains('--nofull')) Win.goFullAfterStart();
   Olay.start();
-  Kayit.start(forceSend: args.contains('--kayit-gonder'));
+  Kayit.start(forceSend: args.contains('--kayit-gonder'), istekTest: args.contains('--istek-test'));
   Clock.start();
   Updater.start();
   Future.delayed(const Duration(seconds: 45), Rep.ensureWatchdog);

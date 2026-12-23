@@ -469,20 +469,54 @@ class Rep {
         return;
       }
     }
-    final path = 'kayit/${force ? 'test-' : ''}$name';
+    final up = await uploadRecording(f, 'kayit/${force ? 'test-' : ''}$name');
+    if (force) return;
+    await _issue('🎥 ${suspicious ? 'TİTREME' : 'Temiz'}: $vakit kaydı $day (v$appVersion)', '$text\n\n$up\n\n${_statusTable(80)}');
+  }
+
+  static Future<String> uploadRecording(File f, String path) async {
     String up;
     try {
       final r = await http
           .put(Uri.parse('https://api.github.com/repos/$_repo/contents/$path'),
-              headers: _h, body: jsonEncode({'message': 'Kayıt $name', 'content': base64Encode(f.readAsBytesSync())}))
+              headers: _h, body: jsonEncode({'message': 'Kayıt $path', 'content': base64Encode(f.readAsBytesSync())}))
           .timeout(const Duration(minutes: 2));
       up = r.statusCode == 201 ? 'video: `$path`' : 'video gönderilemedi (${r.statusCode})';
     } catch (e) {
       up = 'video gönderilemedi ($e)';
     }
     log('Kayıt: $up');
-    if (force) return;
-    await _issue('🎥 ${suspicious ? 'TİTREME' : 'Temiz'}: $vakit kaydı $day (v$appVersion)', '$text\n\n$up\n\n${_statusTable(80)}');
+    return up;
+  }
+
+  /// Offene Anfrage "🎬 Kayıt iste: <PC>" (höchstens 60 Min. alt, jede nur einmal).
+  static Future<int?> recordingRequest(String pc) async {
+    try {
+      final r = await http
+          .get(Uri.parse('https://api.github.com/repos/$_repo/issues?state=open&per_page=10'), headers: _h)
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return null;
+      final now = HttpDate.parse(r.headers['date']!);
+      for (final i in jsonDecode(r.body) as List) {
+        if (i['title'] != '🎬 Kayıt iste: $pc') continue;
+        final n = i['number'] as int;
+        if (n <= (_p.getInt('rec_req') ?? 0)) continue;
+        if (now.difference(DateTime.parse(i['created_at'] as String)).inMinutes > 60) continue;
+        await _p.setInt('rec_req', n); // vor der Aufnahme merken, damit nie eine Schleife entsteht
+        log('Kayıt isteği alındı: #$n');
+        return n;
+      }
+    } catch (_) {} // offline: beim nächsten Mal
+    return null;
+  }
+
+  static Future<void> answerRequest(int n, String text) async {
+    await _comment(n, '$text\n\n${_statusTable(80)}');
+    try {
+      await http
+          .patch(Uri.parse('https://api.github.com/repos/$_repo/issues/$n'), headers: _h, body: jsonEncode({'state': 'closed'}))
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {}
   }
 
   // ---------------- Bekçi (Aufgabenplanung) ----------------
