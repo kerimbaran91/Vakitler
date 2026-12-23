@@ -177,7 +177,17 @@ jobs:
                 Start-Sleep -Seconds 3
                 $f = New-Object System.Windows.Forms.Form
                 $f.FormBorderStyle = 'None'; $f.BackColor = 'White'; $f.TopMost = $true; $f.ShowInTaskbar = $false; $f.StartPosition = 'Manual'
-                $f.SetBounds(0, 500, 1024, 268); $f.Show(); $f.Refresh(); Start-Sleep -Milliseconds 200; $f.Close(); $f.Dispose(); $done = $true
+                $f.Location = New-Object System.Drawing.Point 0, 500; $f.Size = New-Object System.Drawing.Size 1024, 268
+                $f.Show(); $f.BringToFront()
+                $t = [Diagnostics.Stopwatch]::StartNew(); $white = $false
+                while ($t.ElapsedMilliseconds -lt 300) {
+                  [System.Windows.Forms.Application]::DoEvents()
+                  $px = New-Object System.Drawing.Bitmap 1, 1; $pg = [System.Drawing.Graphics]::FromImage($px)
+                  $pg.CopyFromScreen(500, 650, 0, 0, $px.Size); if ($px.GetPixel(0, 0).R -gt 240) { $white = $true }
+                  $pg.Dispose(); $px.Dispose(); Start-Sleep -Milliseconds 20
+                }
+                $f.Close(); $f.Dispose(); [System.Windows.Forms.Application]::DoEvents(); $done = $true
+                "Aufblitzen wirklich auf dem Bildschirm: $white" | Out-File -Append -Encoding utf8 out\shots.txt
               }
               if ($new -match 'Kayıt bitti|Kayıt yapılamadı') { break }
               Start-Sleep -Milliseconds 200
@@ -194,8 +204,8 @@ jobs:
           $extra = @(); if ("$env:MSG".Contains("[reporttest]")) { $extra = @("--kayit-gonder") }
           $r1 = KayitTest $false $extra
           $r2 = KayitTest $true @()
-          if ($r1 -notmatch 'temiz') { throw "Kayıt testi (temiz) nicht bestanden: $r1" }
-          if ($r2 -notmatch 'TİTREME') { throw "Kayıt testi (titreme) nicht bestanden: $r2" }
+          if ($r1 -cnotmatch 'temiz, titreme') { throw "Kayıt testi (temiz) nicht bestanden: $r1" }
+          if ($r2 -cnotmatch 'TİTREME: ') { throw "Kayıt testi (titreme) nicht bestanden: $r2" }
           # Saat testi: PC-Uhr 7 Minuten vorstellen – der Bildschirm muss trotzdem die echte Zeit zeigen
           Set-Date -Adjust ([TimeSpan]::FromMinutes(7)) | Out-Null
           $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
@@ -269,21 +279,6 @@ jobs:
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
           if ($neu -notmatch 'vorne-verloren=0 ') { throw "Vordergrund geht noch verloren: $neu" }
           if (-not $covered -or $null -eq $back) { throw "Verdeckt-Test nicht bestanden" }
-          # c) Zum Vergleich die alte Version 1.5.8 genauso messen
-          try {
-            Invoke-WebRequest "https://github.com/kerimbaran91/Vakitler/releases/download/v1.5.8/NamazVakitleri_v1.5.8.exe" -OutFile alt.exe
-            $ap = Start-Process .\alt.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
-            $ap.WaitForExit(60000) | Out-Null
-            Start-Sleep -Seconds 2
-            Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
-            Remove-Item "$env:LOCALAPPDATA\NamazVakitleri\calisiyor.txt" -ErrorAction SilentlyContinue
-            $p = Start-Process "$env:LOCALAPPDATA\Programs\NamazVakitleri\NamazVakitleri.exe" -ArgumentList "--ci" -PassThru
-            Start-Sleep -Seconds 14
-            "Vordergrund-Test ALT (v1.5.8): $([Z]::Run($p.Id, 75, 40, $b.Height - 10))" | Out-File -Append out\shots.txt
-          } catch { "Vordergrund-Test ALT: nicht moeglich: $_" | Out-File -Append out\shots.txt }
-          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
-          Start-Sleep -Seconds 2
           # Güncelleme ekranı testi: kurulumu /SPLASH=1 ile sessiz çalıştır ve ekranı çek
           $setup = Get-ChildItem out\NamazVakitleri_v*.exe | Select-Object -First 1
           $ip = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SPLASH=1" -PassThru

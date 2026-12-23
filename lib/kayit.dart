@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:image/image.dart' as img;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'olaylar.dart';
 import 'prayer.dart';
@@ -32,24 +33,25 @@ class Kayit {
   static void start({bool forceSend = false}) {
     Timer.periodic(const Duration(milliseconds: 500), (_) {
       final s = Prayer.status();
+      if (s.secsLeft == 15) Olay.peak = 0;
       if (active || s.secsLeft > 5 || s.secsLeft < 1) return;
       final key = '${s.nextKey} ${s.nextT}';
       if (_done == key) return;
       _done = key;
-      if (Win.full.value) _run(s.nextKey, forceSend);
+      if (Win.full.value) _run(s.nextKey, s.nextT, forceSend);
     });
   }
 
-  static Future<void> _run(String vakit, bool forceSend) async {
+  static Future<void> _run(String vakit, DateTime at, bool forceSend) async {
     active = true;
     try {
       final dir = Directory('${Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path}\\NamazVakitleri\\kayit')
         ..createSync(recursive: true);
-      final b = Prayer.nowBerlin().add(const Duration(seconds: 5));
+      final b = tz.TZDateTime.from(at, Prayer.berlin);
       String two(int v) => v.toString().padLeft(2, '0');
       final name = '${b.year}-${two(b.month)}-${two(b.day)}_${two(b.hour)}-${two(b.minute)}_$vakit.avi';
       final path = '${dir.path}\\$name';
-      Rep.log('Kayıt başladı: $vakit');
+      Rep.log('Kayıt başladı: $vakit (öncesinde en uzun çizim: ${Olay.peak} ms)');
       Olay.peak = 0;
       final watch = Timer(const Duration(seconds: _secs), () => Rep.log('Kayıt sırasında en uzun çizim: ${Olay.peak} ms'));
       final r = await Isolate.run(() => kaydet(path)).timeout(const Duration(minutes: 3));
@@ -134,7 +136,7 @@ KayitSonuc kaydet(String path) {
   for (final f in frames) {
     final im = img.Image.fromBytes(
         width: _w, height: _h, bytes: f.buffer, numChannels: 3, order: img.ChannelOrder.bgr);
-    jpgs.add(img.encodeJpg(im, quality: 72));
+    jpgs.add(img.encodeJpg(im, quality: 60));
     sleep(const Duration(milliseconds: 15)); // schwachen PC schonen
   }
   File(path).writeAsBytesSync(avi(jpgs, frames.length * 1000 ~/ times.last.clamp(1, 1 << 30)));
