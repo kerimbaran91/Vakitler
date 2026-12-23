@@ -178,18 +178,77 @@ jobs:
           "saat_test: PC-Uhr zeigte $($pcNow.ToString('HH:mm:ss')) (7 Min. vor), echte Zeit $((Get-Date).ToString('HH:mm:ss'))" | Out-File -Append out\shots.txt
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
-          # Hep önde testi: Programm starten, dann Notepad öffnen – die Zeiten müssen vorne bleiben
+          # Hep önde testi: sehr schnelle Messung (tausende Abfragen/s) statt nur Fotos
+          Add-Type @"
+          using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
+          public static class Z {
+            [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+            [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
+            [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(P p);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            public static bool Ours(int x, int y, int pid) { uint q; P p; p.X=x; p.Y=y; GetWindowThreadProcessId(WindowFromPoint(p), out q); return q == (uint)pid; }
+            public static string Run(int pid, int secs, int x, int y) {
+              IntPtr h = FindWindow("FLUTTER_RUNNER_WIN32_WINDOW", "Namaz Vakitleri");
+              if (h == IntPtr.Zero) return "Fenster nicht gefunden";
+              long n=0; int lost=0, hidden=0; bool pt=true, po=true; var sw=Stopwatch.StartNew();
+              while (sw.Elapsed.TotalSeconds < secs) {
+                bool t = (GetWindowLongPtrW(h, -20).ToInt64() & 8) != 0; if (!t && pt) lost++; pt = t;
+                bool o = Ours(x, y, pid); if (!o && po) hidden++; po = o; n++;
+              }
+              return "Messungen=" + n + " vorne-verloren=" + lost + " unten-verdeckt=" + hidden;
+            }
+          }
+          "@
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          function Foto($name) {
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("out\$name.png", [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+          }
+          # a) Normales Fenster dahinter, 75 s messen
           $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
           Start-Sleep -Seconds 10
           $np = Start-Process notepad -PassThru
           Start-Sleep -Seconds 4
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("out\onde_test.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose(); $bmp.Dispose()
+          Foto "onde_test"
+          $neu = [Z]::Run($p.Id, 75, 40, $b.Height - 10)
+          "Vordergrund-Test NEU: $neu" | Out-File -Append out\shots.txt
           Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
+          # b) Fremdes Fenster, das selbst „immer vorne“ ist: muss nach kurzer Zeit wieder dahinter liegen
+          $cx = [int]($b.Width / 2); $cy = [int]($b.Height / 2)
+          $form = "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.TopMost = `$true; `$f.Width = 500; `$f.Height = 400; `$f.StartPosition = 'CenterScreen'; [Windows.Forms.Application]::Run(`$f)"
+          $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($form))
+          $fp = Start-Process powershell -ArgumentList "-NoProfile","-STA","-WindowStyle","Hidden","-EncodedCommand",$enc -PassThru
+          $covered = $false; $back = $null; $sw = [Diagnostics.Stopwatch]::StartNew()
+          while ($sw.Elapsed.TotalSeconds -lt 60) {
+            $o = [Z]::Ours($cx, $cy, $p.Id)
+            if (-not $o -and -not $covered) { $covered = $true; $t0 = $sw.Elapsed.TotalSeconds; Foto "verdeckt_vorher" }
+            if ($covered -and $o) { $back = [math]::Round($sw.Elapsed.TotalSeconds - $t0, 1); break }
+            Start-Sleep -Milliseconds 100
+          }
+          Start-Sleep -Seconds 1; Foto "verdeckt_nachher"
+          "Verdeckt-Test: verdeckt=$covered zurueck nach=$back s, fremdes Fenster lebt=$(-not $fp.HasExited)" | Out-File -Append out\shots.txt
+          Stop-Process -Id $fp.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
+          if ($neu -notmatch 'vorne-verloren=0 ') { throw "Vordergrund geht noch verloren: $neu" }
+          if (-not $covered -or $null -eq $back) { throw "Verdeckt-Test nicht bestanden" }
+          # c) Zum Vergleich die alte Version 1.5.8 genauso messen
+          try {
+            Invoke-WebRequest "https://github.com/kerimbaran91/Vakitler/releases/download/v1.5.8/NamazVakitleri_v1.5.8.exe" -OutFile alt.exe
+            $ap = Start-Process .\alt.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+            $ap.WaitForExit(60000) | Out-Null
+            Start-Sleep -Seconds 2
+            Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            Remove-Item "$env:LOCALAPPDATA\NamazVakitleri\calisiyor.txt" -ErrorAction SilentlyContinue
+            $p = Start-Process "$env:LOCALAPPDATA\Programs\NamazVakitleri\NamazVakitleri.exe" -ArgumentList "--ci" -PassThru
+            Start-Sleep -Seconds 14
+            "Vordergrund-Test ALT (v1.5.8): $([Z]::Run($p.Id, 75, 40, $b.Height - 10))" | Out-File -Append out\shots.txt
+          } catch { "Vordergrund-Test ALT: nicht moeglich: $_" | Out-File -Append out\shots.txt }
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           # Güncelleme ekranı testi: kurulumu /SPLASH=1 ile sessiz çalıştır ve ekranı çek

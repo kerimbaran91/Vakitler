@@ -21,6 +21,8 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 
 ## Protokolle (privates Repo kerimbaran91/Vakitler-Protokoll, Issues)
 - `💥` Absturz, `⚠️ Hata` Fehler, `❌ Güncelleme …` Update-Problem, `✅ Güncelleme başarılı`, `📨` manuell, `📋 Günlük raporlar – <Monat>` (Tagesbericht 02:00 als Kommentar; „gecikmeli“ = PC war nachts aus).
+- `👁 Ekran olayı`: Bildschirm-Ereignis, das ein Flackern erklären kann (fremdes Fenster davor, Auflösung/Bildschirm gewechselt …), höchstens alle 2 Std./4 pro Tag. Tagesbericht enthält auch Grafikkarte, Treiberfehler und die letzten 200 Protokollzeilen (nur Programmnamen, nie Fenstertitel).
+- „Hep önde“ NIE periodisch aus-/einschalten (v1.5.6–1.5.8, Verdacht auf Flackern); nur bei echter Verdeckung `Native.raise()`.
 - Lesen: `gh api "repos/kerimbaran91/Vakitler-Protokoll/issues?state=all&per_page=30"` und `.../issues/<n>/comments`.
 - Kerim-PC ist oft aus – fehlende Berichte von dort sind normal. Fehlende Berichte von MUSLIMGEMEINDE sind ein Warnsignal (PC aus / kein Internet / Programm läuft nicht).
 

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:ffi' as ffi;
 import 'dart:io';
 
-import 'package:ffi/ffi.dart' show calloc, Utf16, StringUtf16Pointer;
+import 'package:ffi/ffi.dart' show calloc;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -12,6 +12,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'i18n.dart';
+import 'olaylar.dart';
 import 'prayer.dart';
 import 'ramazan.dart';
 import 'reporter.dart';
@@ -76,7 +77,7 @@ class Win with WindowListener {
       await _applyFront();
     } catch (_) {}
     await Tray.refresh();
-    _guard ??= Timer.periodic(const Duration(seconds: 30), (_) => _check());
+    _guard ??= Timer.periodic(const Duration(seconds: 5), (_) => _check());
   }
 
   static Timer? _guard;
@@ -88,20 +89,59 @@ class Win with WindowListener {
     } catch (_) {}
   }
 
-  /// Alle 30 s: nur eingreifen, wenn wirklich nötig (kein Aus/An mehr – das ließ den Bildschirm flackern).
+  static int _seen = 0, _hwndSeen = 0, _tries = 0;
+  static DateTime _pause = DateTime(2000);
+
+  /// Alle 5 s nachsehen (nur lesen). Eingegriffen wird nur, wenn wirklich etwas davor liegt –
+  /// „vorne“ wird nie aus- und wieder eingeschaltet, das ließ den Bildschirm flackern.
   static Future<void> _check() async {
     try {
-      if (full.value) {
-        if (!Prefs.front) return;
-        if (await windowManager.isMinimized()) await windowManager.restore();
-        if (!await windowManager.isVisible()) await windowManager.show();
-        // Nur wenn Windows das „vorne“ entfernt hat, wieder setzen
-        if (!Native.isTopmost()) await windowManager.setAlwaysOnTop(true);
-      } else if (Idle.seconds() >= 600) {
-        await setFull(true);
+      if (!full.value) {
+        if (Idle.seconds() >= 600) await setFull(true);
+        return;
       }
-    } catch (_) {}
+      if (!Prefs.front) return;
+      if (await windowManager.isMinimized()) {
+        Rep.event('Pencere küçültülmüştü, geri açıldı');
+        await windowManager.restore();
+      }
+      if (!await windowManager.isVisible()) {
+        Rep.event('Pencere gizliydi, geri açıldı');
+        await windowManager.show();
+      }
+      if (!Native.isTopmost()) {
+        Rep.event('„Hep önde“ kapanmıştı, tekrar açıldı');
+        await windowManager.setAlwaysOnTop(true);
+      }
+      final c = Native.cover();
+      if (c == null) {
+        _seen = 0;
+        return;
+      }
+      if (c.hwnd != _hwndSeen) {
+        _hwndSeen = c.hwnd;
+        _seen = _tries = 0;
+        Rep.event('Öne pencere geçti: $c');
+      }
+      // Zwei Mal hintereinander gesehen und niemand arbeitet gerade am PC
+      if (++_seen < 2 || Idle.seconds() < 15 || DateTime.now().isBefore(_pause)) return;
+      // Drängt sich dasselbe Fenster immer wieder vor, nicht dagegen anflackern
+      if (++_tries > 3) {
+        _tries = 0;
+        _pause = DateTime.now().add(const Duration(minutes: 10));
+        Rep.event('$c sürekli öne geçiyor, 10 dakika beklenecek');
+        return;
+      }
+      Native.raise();
+      _seen = 0;
+      Rep.log('Vakitler tekrar öne alındı');
+    } catch (e) {
+      if (!_failed) Rep.log('Ön plan kontrolü hatası: $e');
+      _failed = true;
+    }
   }
+
+  static bool _failed = false;
 
   static Future<void> setFull(bool v) async {
     full.value = v;
@@ -367,36 +407,6 @@ class Idle {
       }
     } catch (_) {
       return 0;
-    }
-  }
-}
-
-/// Kleine Windows-Abfragen ohne sichtbare Wirkung.
-class Native {
-  static int _hwnd = 0;
-
-  /// Ist unser Fenster als „immer vorne“ markiert?
-  static bool isTopmost() {
-    try {
-      final u = ffi.DynamicLibrary.open('user32.dll');
-      if (_hwnd == 0) {
-        final find = u.lookupFunction<ffi.IntPtr Function(ffi.Pointer<Utf16>, ffi.Pointer<Utf16>),
-            int Function(ffi.Pointer<Utf16>, ffi.Pointer<Utf16>)>('FindWindowW');
-        final c = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16();
-        final t = 'Namaz Vakitleri'.toNativeUtf16();
-        try {
-          _hwnd = find(c, t);
-        } finally {
-          calloc.free(c);
-          calloc.free(t);
-        }
-        if (_hwnd == 0) return true; // unbekannt → nichts anfassen
-      }
-      final gwl = u.lookupFunction<ffi.IntPtr Function(ffi.IntPtr, ffi.Int32), int Function(int, int)>('GetWindowLongPtrW');
-      const gwlExStyle = -20, wsExTopmost = 0x8;
-      return gwl(_hwnd, gwlExStyle) & wsExTopmost != 0;
-    } catch (_) {
-      return true;
     }
   }
 }

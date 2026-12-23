@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'clock.dart';
 import 'diyanet.dart';
+import 'olaylar.dart';
 import 'prayer.dart';
 import 'version.dart';
 
@@ -49,6 +50,27 @@ class Rep {
       }
       _logFile.writeAsStringSync('$line\n', mode: FileMode.append);
     } catch (_) {}
+  }
+
+  /// Bildschirm-Ereignis: notieren und gesammelt melden (höchstens alle 2 Std., 4 pro Tag).
+  static Timer? _evTimer;
+  static void event(String msg) {
+    if (!_ready) return;
+    log('👁 $msg');
+    _count('st_events');
+    if (!enabled || _evTimer != null) return;
+    final now = DateTime.now(), day = now.toIso8601String().substring(0, 10);
+    final n = _p.getString('ev_day') == day ? (_p.getInt('ev_n') ?? 0) : 0;
+    final last = DateTime.tryParse(_p.getString('ev_last') ?? '');
+    if (n >= 4 || (last != null && now.difference(last).inMinutes < 120)) return;
+    _evTimer = Timer(const Duration(seconds: 90), () async {
+      _evTimer = null;
+      _p.setString('ev_day', day);
+      _p.setInt('ev_n', n + 1);
+      _p.setString('ev_last', now.toIso8601String());
+      await _issue('👁 Ekran olayı: $msg (v$appVersion)',
+          'Titremeye yol açabilecek bir olay görüldü.\n\n${_statusTable(80)}');
+    });
   }
 
   static List<String> _tail(int n) {
@@ -209,9 +231,10 @@ class Rep {
       final ok = await _sendDaily(today, late);
       if (ok) {
         _p.setString('lastDaily', today);
-        for (final k in ['st_starts', 'st_errors', 'st_crashes', 'st_reboots', 'st_offline']) {
+        for (final k in ['st_starts', 'st_errors', 'st_crashes', 'st_reboots', 'st_offline', 'st_events']) {
           _p.remove(k);
         }
+        Olay.reset();
         _p.remove('st_errlist');
         _p.remove('st_updates');
         _p.setString('st_since', DateTime.now().toIso8601String());
@@ -253,11 +276,15 @@ class Rep {
       ..writeln('| Bellek (program) | $rss MB (en fazla $maxRss MB) |')
       ..writeln('| Vakit kaynağı | ${_kaynak()} |')
       ..writeln('| PC saati | ${Clock.report()} |')
+      ..writeln('| Ekran olayı | ${g('st_events')} |')
+      ..writeln('| Çizim | ${Olay.report()} |')
       ..writeln(_info(table: true));
     if (errs.isNotEmpty) {
       body.writeln('\n**Hatalar:**');
       errs.forEach((k, v) => body.writeln('- `$k` ×$v'));
     }
+    body.writeln('\n**Ekran kartı:**\n```\n${await Olay.gpu()}\n```');
+    body.writeln('\n<details><summary>Son 200 satır protokol</summary>\n\n```\n${_tail(200).join('\n')}\n```\n</details>');
     final b = Prayer.nowBerlin();
     const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     final monthKey = '${b.year}-${b.month}';
@@ -281,9 +308,7 @@ class Rep {
   static Future<void> manual() async {
     if (!_ready) return;
     notice.value = 'Protokol gönderiliyor…';
-    int g(String k) => _p.getInt(k) ?? 0;
-    final up = DateTime.now().difference(_started);
-    final body = 'Bu protokol programın menüsünden elle gönderildi.\n\n${_statusTable(100)}';
+    final body = 'Bu protokol programın menüsünden elle gönderildi.\n\n**Ekran kartı:**\n```\n${await Olay.gpu()}\n```\n\n${_statusTable(200)}';
     final n = await _issue('📨 Elle gönderilen protokol (v$appVersion)', body);
     log(n != null ? 'Elle protokol gönderildi #$n' : 'Elle protokol gönderilemedi');
     notice.value = n != null ? 'Protokol gönderildi ✓' : 'Protokol gönderilemedi (internet?)';
@@ -303,6 +328,8 @@ class Rep {
           ..writeln('| Bellek (program) | ${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)} MB |')
           ..writeln('| Vakit kaynağı | ${_kaynak()} |')
           ..writeln('| PC saati | ${Clock.report()} |')
+          ..writeln('| Ekran olayı | ${g('st_events')} |')
+          ..writeln('| Çizim | ${Olay.report()} |')
           ..writeln(_info(table: true))
           ..writeln()
           ..writeln('<details><summary>Son $lines satır protokol</summary>\n\n```\n${_tail(lines).join('\n')}\n```\n</details>'))

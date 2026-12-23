@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'clock.dart';
 import 'daily.dart';
 import 'diyanet.dart';
+import 'olaylar.dart';
 import 'prayer.dart';
 import 'ramazan.dart';
 import 'reporter.dart';
@@ -46,6 +47,7 @@ Future<void> _main(List<String> args) async {
   runApp(const VakitApp());
   await Tray.init();
   if (!args.contains('--nofull')) Win.goFullAfterStart();
+  Olay.start();
   Clock.start();
   Updater.start();
   Future.delayed(const Duration(seconds: 45), Rep.ensureWatchdog);

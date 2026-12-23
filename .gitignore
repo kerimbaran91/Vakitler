@@ -3,3 +3,4 @@ build/
 windows/
 .packages
 pubspec.lock
+__pycache__/
