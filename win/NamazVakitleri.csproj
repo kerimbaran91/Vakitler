@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework Condition="'$(Tfm)'!=''">$(Tfm)</TargetFramework>
+    <TargetFramework Condition="'$(Tfm)'==''">net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>NamazVakitleri</AssemblyName>
+    <RootNamespace>Vakit</RootNamespace>
+    <ApplicationIcon>..\tool\app_icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Company>Muslimgemeinde Vilsbiburg e.V.</Company>
+    <Product>Namaz Vakitleri</Product>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <NoWarn>WFAC010;WFO0003;NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="fonts\*.ttf" />
+    <Resource Include="..\assets\img\cami_*.png" Link="img\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\assets\daily.json" LogicalName="daily.json" />
+    <EmbeddedResource Include="..\assets\diyanet_vakitler.json" LogicalName="diyanet.json" />
+    <EmbeddedResource Include="..\assets\img\tray.ico" LogicalName="tray.ico" />
+  </ItemGroup>
+</Project>
