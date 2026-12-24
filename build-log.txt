@@ -1,0 +1,7 @@
+Protokol anahtarı: VAR
+11.0.101
+  Determining projects to restore...
+  Restored D:\a\Vakitler\Vakitler\win\NamazVakitleri.csproj (in 7.4 sec).
+  NamazVakitleri -> D:\a\Vakitler\Vakitler\win\bin\Release\net10.0-windows\win-x64\NamazVakitleri.dll
+  NamazVakitleri -> D:\a\Vakitler\Vakitler\yayin\
+159M	yayin

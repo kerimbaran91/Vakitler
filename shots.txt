@@ -1,0 +1,65 @@
+ekran alive: True
+ramazan alive: True
+bayram alive: True
+ramazan_gunduz alive: True
+t1_2027-02-07_aksam alive: True
+t2_2027-02-08_ogle alive: True
+t3_2027-03-09_bayram alive: True
+t4_2027-03-12_normal alive: True
+t5_2026-07-16_yaz alive: True
+Flacker-Test: 327 Bilder, auffällig: 0 -> 
+Flacker-Test Vakitwechsel: 433 Bilder, auffällig: 0 -> 
+== kayit_temiz
+2026-12-24T09:14:01 Kayıt başladı: ikindi (öncesinde en uzun çizim: 81 ms)
+2026-12-24T09:14:11 Kayıt sırasında en uzun çizim: 89 ms
+2026-12-24T09:14:13 Kayıt bitti: ikindi – temiz, titreme görülmedi (150 kare, en uzun ara 107 ms)
+Aufblitzen wirklich auf dem Bildschirm: 4 Messungen
+== kayit_titreme
+2026-12-24T09:15:13 Kayıt başladı: ikindi (öncesinde en uzun çizim: 82 ms)
+2026-12-24T09:15:23 Kayıt sırasında en uzun çizim: 85 ms
+2026-12-24T09:15:26 Kayıt bitti: ikindi – TİTREME: 2.3. saniyede 316 ms, ekranın %40'i (150 kare, en uzun ara 124 ms)
+saat_test: PC-Uhr zeigte 09:22:43 (7 Min. vor), echte Zeit 09:15:43
+Vordergrund-Test NEU: Messungen=76899304 vorne-verloren=0 unten-verdeckt=0
+Verdeckt-Test: verdeckt=True zurueck nach=5.6 s, fremdes Fenster lebt=True
+== donma --donma-test (53 s, alter Prozess beendet: True, laufende: 1)
+2026-12-24T09:17:28 Başladı v2.0.0 --ci --donma-test --bekci-hizli
+2026-12-24T09:17:28 Monitör (Windows'a göre): açık
+2026-12-24T09:17:32 Ekran: 1024x768, 1 ekran
+2026-12-24T09:17:32 Etkin pencere: NamazVakitleri
+2026-12-24T09:17:38 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:17:48 Test: görüntü bilerek donduruldu
+2026-12-24T09:18:04 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 558 kare, 0 takılma, en uzun 82 ms)
+2026-12-24T09:18:04 Ekran yeniden çizdiriliyor
+2026-12-24T09:18:11 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-24T09:18:11 Başladı v2.0.0 --ci --bekci-hizli --yeniden
+2026-12-24T09:18:11 Monitör (Windows'a göre): açık
+2026-12-24T09:18:15 Ekran: 1024x768, 1 ekran
+2026-12-24T09:18:15 Etkin pencere: NamazVakitleri
+2026-12-24T09:18:21 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:18:21 Yeniden açma düzeltti ✓
+== donma --asili-test (55 s, alter Prozess beendet: True, laufende: 1)
+2026-12-24T09:18:23 Başladı v2.0.0 --ci --asili-test --bekci-hizli
+2026-12-24T09:18:24 Monitör (Windows'a göre): açık
+2026-12-24T09:18:28 Ekran: 1024x768, 1 ekran
+2026-12-24T09:18:28 Etkin pencere: NamazVakitleri
+2026-12-24T09:18:33 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:18:43 Test: görüntü bilerek donduruldu
+2026-12-24T09:18:59 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 308 kare, 0 takılma, en uzun 81 ms)
+2026-12-24T09:18:59 Ekran yeniden çizdiriliyor
+2026-12-24T09:19:06 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-24T09:19:08 Başladı v2.0.0 --ci --bekci-hizli --yeniden
+2026-12-24T09:19:08 Monitör (Windows'a göre): açık
+2026-12-24T09:19:13 Ekran: 1024x768, 1 ekran
+2026-12-24T09:19:13 Etkin pencere: NamazVakitleri
+2026-12-24T09:19:18 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:19:18 Yeniden açma düzeltti ✓
+alte Einstellungen: C:\Users\runneradmin\AppData\Roaming\Muslimgemeinde Vilsbiburg e.V\Namaz Vakitleri\shared_preferences.json
+Kurulum çıkış kodu: 0 (5.4 s)
+== gecis (alte Dateien übrig: 0, Autostart: "C:\Users\runneradmin\AppData\Local\Programs\NamazVakitleri\NamazVakitleri.exe" --autostart)
+2026-12-24T09:19:44 Başladı v2.0.0 
+2026-12-24T09:19:44 Eski programın ayarları alındı
+2026-12-24T09:19:44 Önceki çalışma beklenmedik şekilde sona erdi (son sinyal 2026-12-24 09:19:24)
+2026-12-24T09:19:44 Güncelleme başarılı: v1.5.12 → v2.0.0
+2026-12-24T09:19:44 Monitör (Windows'a göre): açık
+2026-12-24T09:19:48 Ekran: 1024x768, 1 ekran
+2026-12-24T09:19:48 Etkin pencere: NamazVakitleri

@@ -1,0 +1,123 @@
+2026-12-24T09:07:58 Başladı v2.0.0 --ci
+2026-12-24T09:07:59 Monitör (Windows'a göre): açık
+2026-12-24T09:08:03 Ekran: 1024x768, 1 ekran
+2026-12-24T09:08:03 Etkin pencere: NamazVakitleri
+2026-12-24T09:08:13 Başladı v2.0.0 --ci --test-ramazan
+2026-12-24T09:08:13 Monitör (Windows'a göre): açık
+2026-12-24T09:08:17 Ekran: 1024x768, 1 ekran
+2026-12-24T09:08:17 Etkin pencere: NamazVakitleri
+2026-12-24T09:08:27 Başladı v2.0.0 --ci --test-bayram
+2026-12-24T09:08:27 Monitör (Windows'a göre): açık
+2026-12-24T09:08:31 Ekran: 1024x768, 1 ekran
+2026-12-24T09:08:31 Etkin pencere: NamazVakitleri
+2026-12-24T09:08:41 Başladı v2.0.0 --ci --test-ramazan --test-saat=13:00
+2026-12-24T09:08:41 Monitör (Windows'a göre): açık
+2026-12-24T09:08:45 Ekran: 1024x768, 1 ekran
+2026-12-24T09:08:45 Etkin pencere: NamazVakitleri
+2026-12-24T09:08:55 Başladı v2.0.0 --ci --test-tarih=2027-02-07 --test-saat=20:00
+2026-12-24T09:08:55 Monitör (Windows'a göre): açık
+2026-12-24T09:08:59 Ekran: 1024x768, 1 ekran
+2026-12-24T09:08:59 Etkin pencere: NamazVakitleri
+2026-12-24T09:09:09 Başladı v2.0.0 --ci --test-tarih=2027-02-08 --test-saat=13:00
+2026-12-24T09:09:09 Monitör (Windows'a göre): açık
+2026-12-24T09:09:14 Ekran: 1024x768, 1 ekran
+2026-12-24T09:09:14 Etkin pencere: NamazVakitleri
+2026-12-24T09:09:23 Başladı v2.0.0 --ci --test-tarih=2027-03-09 --test-saat=10:00
+2026-12-24T09:09:23 Monitör (Windows'a göre): açık
+2026-12-24T09:09:28 Ekran: 1024x768, 1 ekran
+2026-12-24T09:09:28 Etkin pencere: NamazVakitleri
+2026-12-24T09:09:37 Başladı v2.0.0 --ci --test-tarih=2027-03-12 --test-saat=10:00
+2026-12-24T09:09:37 Monitör (Windows'a göre): açık
+2026-12-24T09:09:42 Ekran: 1024x768, 1 ekran
+2026-12-24T09:09:42 Etkin pencere: NamazVakitleri
+2026-12-24T09:09:51 Başladı v2.0.0 --ci --test-tarih=2026-07-16 --test-saat=22:00
+2026-12-24T09:09:51 Monitör (Windows'a göre): açık
+2026-12-24T09:09:56 Ekran: 1024x768, 1 ekran
+2026-12-24T09:09:56 Etkin pencere: NamazVakitleri
+2026-12-24T09:10:05 Başladı v2.0.0 --ci
+2026-12-24T09:10:06 Monitör (Windows'a göre): açık
+2026-12-24T09:10:10 Ekran: 1024x768, 1 ekran
+2026-12-24T09:10:10 Etkin pencere: NamazVakitleri
+2026-12-24T09:10:37 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:11:30 Başladı v2.0.0 --ci --test-saat=14:04
+2026-12-24T09:11:31 Monitör (Windows'a göre): açık
+2026-12-24T09:11:35 Ekran: 1024x768, 1 ekran
+2026-12-24T09:11:35 Etkin pencere: NamazVakitleri
+2026-12-24T09:12:02 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:12:59 Başladı v2.0.0 --ci --test-tarih=2026-12-23 --test-saat=14:05
+2026-12-24T09:12:59 Monitör (Windows'a göre): açık
+2026-12-24T09:13:03 Ekran: 1024x768, 1 ekran
+2026-12-24T09:13:03 Etkin pencere: NamazVakitleri
+2026-12-24T09:13:30 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:14:01 Kayıt başladı: ikindi (öncesinde en uzun çizim: 81 ms)
+2026-12-24T09:14:07 Vakit değişti, sıradaki: aksam
+2026-12-24T09:14:11 Kayıt sırasında en uzun çizim: 89 ms
+2026-12-24T09:14:13 Kayıt bitti: ikindi – temiz, titreme görülmedi (150 kare, en uzun ara 107 ms)
+2026-12-24T09:14:15 Başladı v2.0.0 --ci --test-tarih=2026-12-23 --test-saat=14:05
+2026-12-24T09:14:16 Monitör (Windows'a göre): açık
+2026-12-24T09:14:20 Ekran: 1024x768, 1 ekran
+2026-12-24T09:14:20 Etkin pencere: WindowsTerminal.exe [CASCADIA_HOSTING_WINDOW_CLASS]
+2026-12-24T09:14:47 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:15:13 Kayıt başladı: ikindi (öncesinde en uzun çizim: 82 ms)
+2026-12-24T09:15:16 👁 Öne pencere geçti: powershell.exe [WindowsForms10.Window.8.app.0.255d0a6_r10_ad1] 1024x268
+2026-12-24T09:15:20 Vakit değişti, sıradaki: aksam
+2026-12-24T09:15:23 Kayıt sırasında en uzun çizim: 85 ms
+2026-12-24T09:15:26 Kayıt bitti: ikindi – TİTREME: 2.3. saniyede 316 ms, ekranın %40'i (150 kare, en uzun ara 124 ms)
+2026-12-24T09:22:28 Başladı v2.0.0 --ci
+2026-12-24T09:22:29 Monitör (Windows'a göre): açık
+2026-12-24T09:22:33 Ekran: 1024x768, 1 ekran
+2026-12-24T09:22:33 Etkin pencere: NamazVakitleri
+2026-12-24T09:15:49 Başladı v2.0.0 --ci
+2026-12-24T09:15:50 Monitör (Windows'a göre): açık
+2026-12-24T09:15:54 Ekran: 1024x768, 1 ekran
+2026-12-24T09:15:54 Etkin pencere: NamazVakitleri
+2026-12-24T09:16:04 Etkin pencere: notepad.exe [Notepad]
+2026-12-24T09:16:21 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:17:19 Etkin pencere: WindowsTerminal.exe [CASCADIA_HOSTING_WINDOW_CLASS]
+2026-12-24T09:17:20 👁 Öne pencere geçti: powershell.exe [WindowsForms10.Window.8.app.0.22f0777_r13_ad1] 500x400
+2026-12-24T09:17:21 Görüntü kontrolü: şu an bakılamıyor (tam ekran değil, önünde pencere var veya kilitli)
+2026-12-24T09:17:25 Vakitler tekrar öne alındı
+2026-12-24T09:17:28 Başladı v2.0.0 --ci --donma-test --bekci-hizli
+2026-12-24T09:17:28 Monitör (Windows'a göre): açık
+2026-12-24T09:17:32 Ekran: 1024x768, 1 ekran
+2026-12-24T09:17:32 Etkin pencere: NamazVakitleri
+2026-12-24T09:17:38 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:17:48 Test: görüntü bilerek donduruldu
+2026-12-24T09:18:04 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 558 kare, 0 takılma, en uzun 82 ms)
+2026-12-24T09:18:04 Ekran yeniden çizdiriliyor
+2026-12-24T09:18:11 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-24T09:18:11 Başladı v2.0.0 --ci --bekci-hizli --yeniden
+2026-12-24T09:18:11 Monitör (Windows'a göre): açık
+2026-12-24T09:18:15 Ekran: 1024x768, 1 ekran
+2026-12-24T09:18:15 Etkin pencere: NamazVakitleri
+2026-12-24T09:18:21 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:18:21 Yeniden açma düzeltti ✓
+2026-12-24T09:18:23 Başladı v2.0.0 --ci --asili-test --bekci-hizli
+2026-12-24T09:18:24 Monitör (Windows'a göre): açık
+2026-12-24T09:18:28 Ekran: 1024x768, 1 ekran
+2026-12-24T09:18:28 Etkin pencere: NamazVakitleri
+2026-12-24T09:18:33 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:18:43 Test: görüntü bilerek donduruldu
+2026-12-24T09:18:59 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 308 kare, 0 takılma, en uzun 81 ms)
+2026-12-24T09:18:59 Ekran yeniden çizdiriliyor
+2026-12-24T09:19:06 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-24T09:19:08 Başladı v2.0.0 --ci --bekci-hizli --yeniden
+2026-12-24T09:19:08 Monitör (Windows'a göre): açık
+2026-12-24T09:19:13 Ekran: 1024x768, 1 ekran
+2026-12-24T09:19:13 Etkin pencere: NamazVakitleri
+2026-12-24T09:19:18 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:19:18 Yeniden açma düzeltti ✓
+2026-12-24T09:19:24 Başladı v1.5.12 
+2026-12-24T09:19:24 Çizim takıldı: 366 ms
+2026-12-24T09:19:29 Başladı v1.5.12 --ci
+2026-12-24T09:19:29 Önceki çalışma beklenmedik şekilde sona erdi (son sinyal 2026-12-24 09:19:24.210634)
+2026-12-24T09:19:29 Çizim takıldı: 373 ms
+2026-12-24T09:19:33 Ekran: 1024x768, 1 ekran
+2026-12-24T09:19:33 Etkin pencere: NamazVakitleri
+2026-12-24T09:19:44 Başladı v2.0.0 
+2026-12-24T09:19:44 Eski programın ayarları alındı
+2026-12-24T09:19:44 Önceki çalışma beklenmedik şekilde sona erdi (son sinyal 2026-12-24 09:19:24)
+2026-12-24T09:19:44 Güncelleme başarılı: v1.5.12 → v2.0.0
+2026-12-24T09:19:44 Monitör (Windows'a göre): açık
+2026-12-24T09:19:48 Ekran: 1024x768, 1 ekran
+2026-12-24T09:19:48 Etkin pencere: NamazVakitleri

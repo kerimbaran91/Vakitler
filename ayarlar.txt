@@ -1,0 +1,1 @@
+{"st_starts":3,"autostartInit":true,"st_crashes":2,"lastVersion":"2.0.0"}
