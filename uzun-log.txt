@@ -1,0 +1,53 @@
+2026-12-24T08:40:49 Başladı v2.0.0 --ci --rapor=out\rapor.md
+2026-12-24T08:40:52 Başladı v2.0.0 --ci --test-tarih=2026-12-24 --test-saat=14:02 --bellek --hiz=60
+2026-12-24T08:40:52 Monitör (Windows'a göre): açık
+2026-12-24T08:40:56 Vakit değişti, sıradaki: aksam
+2026-12-24T08:40:57 Ekran: 1920x1080, 1 ekran
+2026-12-24T08:40:57 Etkin pencere: NamazVakitleri
+2026-12-24T08:41:24 Görüntü kontrolü: hareketli ✓
+2026-12-24T08:41:53 Bellek: yönetilen 131 → 39.0 MB, özel 212 MB, çalışma 310 MB, handle 711
+2026-12-24T08:42:53 Bellek: yönetilen 95 → 38.9 MB, özel 203 MB, çalışma 289 MB, handle 712
+2026-12-24T08:43:16 Vakit değişti, sıradaki: yatsi
+2026-12-24T08:43:53 Bellek: yönetilen 93 → 38.8 MB, özel 205 MB, çalışma 283 MB, handle 693
+2026-12-24T08:44:52 Vakit değişti, sıradaki: imsak
+2026-12-24T08:44:53 Bellek: yönetilen 92 → 38.8 MB, özel 205 MB, çalışma 215 MB, handle 689
+2026-12-24T08:45:53 Bellek: yönetilen 98 → 38.8 MB, özel 205 MB, çalışma 215 MB, handle 680
+2026-12-24T08:46:53 Bellek: yönetilen 98 → 38.8 MB, özel 205 MB, çalışma 211 MB, handle 680
+2026-12-24T08:47:53 Bellek: yönetilen 98 → 39.0 MB, özel 205 MB, çalışma 211 MB, handle 670
+2026-12-24T08:48:53 Bellek: yönetilen 99 → 38.8 MB, özel 206 MB, çalışma 204 MB, handle 667
+2026-12-24T08:49:53 Bellek: yönetilen 95 → 39.0 MB, özel 206 MB, çalışma 205 MB, handle 675
+2026-12-24T08:50:53 Bellek: yönetilen 101 → 38.9 MB, özel 210 MB, çalışma 224 MB, handle 670
+2026-12-24T08:51:53 Bellek: yönetilen 92 → 39.1 MB, özel 206 MB, çalışma 231 MB, handle 691
+2026-12-24T08:52:53 Bellek: yönetilen 92 → 38.8 MB, özel 206 MB, çalışma 232 MB, handle 692
+2026-12-24T08:53:53 Bellek: yönetilen 92 → 38.9 MB, özel 205 MB, çalışma 205 MB, handle 668
+2026-12-24T08:54:53 Bellek: yönetilen 91 → 39.0 MB, özel 206 MB, çalışma 206 MB, handle 668
+2026-12-24T08:55:53 Bellek: yönetilen 91 → 38.9 MB, özel 206 MB, çalışma 203 MB, handle 671
+2026-12-24T08:56:53 Bellek: yönetilen 91 → 38.9 MB, özel 206 MB, çalışma 204 MB, handle 676
+2026-12-24T08:56:56 Vakit değişti, sıradaki: gunes
+2026-12-24T08:57:53 Bellek: yönetilen 94 → 39.0 MB, özel 206 MB, çalışma 208 MB, handle 665
+2026-12-24T08:58:44 Vakit değişti, sıradaki: ogle
+2026-12-24T08:58:53 Bellek: yönetilen 93 → 38.8 MB, özel 206 MB, çalışma 207 MB, handle 669
+2026-12-24T08:59:09 Başladı v2.0.0 --ci --test-tarih=2026-12-24 --test-saat=14:02 --bellek --nofoo
+2026-12-24T08:59:10 Monitör (Windows'a göre): açık
+2026-12-24T08:59:14 Ekran: 1920x1080, 1 ekran
+2026-12-24T08:59:14 Etkin pencere: NamazVakitleri
+2026-12-24T08:59:41 Görüntü kontrolü: hareketli ✓
+2026-12-24T09:00:10 Bellek: yönetilen 87 → 39.0 MB, özel 159 MB, çalışma 256 MB, handle 709
+2026-12-24T09:01:10 Bellek: yönetilen 55 → 38.9 MB, özel 153 MB, çalışma 236 MB, handle 692
+2026-12-24T09:02:10 Bellek: yönetilen 55 → 38.8 MB, özel 153 MB, çalışma 215 MB, handle 676
+2026-12-24T09:03:10 Kayıt başladı: ikindi (öncesinde en uzun çizim: 85 ms)
+2026-12-24T09:03:10 Bellek: yönetilen 57 → 41.4 MB, özel 155 MB, çalışma 161 MB, handle 682
+2026-12-24T09:03:16 Vakit değişti, sıradaki: aksam
+2026-12-24T09:03:20 Kayıt sırasında en uzun çizim: 137 ms
+2026-12-24T09:03:22 Kayıt bitti: ikindi – temiz, titreme görülmedi (150 kare, en uzun ara 105 ms)
+2026-12-24T09:04:10 Bellek: yönetilen 134 → 38.8 MB, özel 207 MB, çalışma 211 MB, handle 670
+2026-12-24T09:05:10 Bellek: yönetilen 55 → 38.9 MB, özel 207 MB, çalışma 209 MB, handle 664
+2026-12-24T09:06:10 Bellek: yönetilen 55 → 38.8 MB, özel 204 MB, çalışma 186 MB, handle 673
+2026-12-24T09:07:10 Bellek: yönetilen 55 → 38.9 MB, özel 153 MB, çalışma 144 MB, handle 661
+2026-12-24T09:08:10 Bellek: yönetilen 55 → 38.9 MB, özel 153 MB, çalışma 142 MB, handle 664
+2026-12-24T09:09:10 Bellek: yönetilen 55 → 38.8 MB, özel 153 MB, çalışma 138 MB, handle 656
+2026-12-24T09:10:10 Bellek: yönetilen 55 → 39.0 MB, özel 136 MB, çalışma 152 MB, handle 693
+2026-12-24T09:11:10 Bellek: yönetilen 55 → 38.9 MB, özel 136 MB, çalışma 153 MB, handle 692
+2026-12-24T09:12:10 Bellek: yönetilen 55 → 38.9 MB, özel 136 MB, çalışma 141 MB, handle 678
+2026-12-24T09:13:10 Bellek: yönetilen 55 → 38.9 MB, özel 136 MB, çalışma 141 MB, handle 672
+2026-12-24T09:14:10 Bellek: yönetilen 55 → 38.8 MB, özel 136 MB, çalışma 139 MB, handle 662

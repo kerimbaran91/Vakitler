@@ -1,0 +1,15 @@
+Auflösung: 0
+hizli 1 dk: CPU 110.7% RAM 302 MB özel 204 handle 715 gdi 68 user 44 thread 28
+hizli 2 dk: CPU 108.7% RAM 283 MB özel 205 handle 697 gdi 68 user 43 thread 23
+hizli 3 dk: CPU 113.8% RAM 266 MB özel 206 handle 687 gdi 68 user 42 thread 22
+hizli 4 dk: CPU 109.9% RAM 216 MB özel 205 handle 691 gdi 68 user 43 thread 24
+hizli 5 dk: CPU 109.8% RAM 215 MB özel 205 handle 679 gdi 68 user 42 thread 24
+hizli 10 dk: CPU 110% RAM 230 MB özel 207 handle 695 gdi 68 user 42 thread 25
+hizli 15 dk: CPU 105.3% RAM 203 MB özel 205 handle 669 gdi 68 user 41 thread 21
+normal 1 dk: CPU 36.9% RAM 250 MB özel 153 handle 704 gdi 68 user 43 thread 27
+normal 2 dk: CPU 36.1% RAM 231 MB özel 152 handle 676 gdi 68 user 41 thread 22
+normal 3 dk: CPU 37.5% RAM 199 MB özel 154 handle 679 gdi 68 user 42 thread 24
+normal 4 dk: CPU 40.6% RAM 264 MB özel 255 handle 682 gdi 68 user 43 thread 24
+normal 5 dk: CPU 38.2% RAM 211 MB özel 207 handle 671 gdi 68 user 42 thread 25
+normal 10 dk: CPU 36.3% RAM 151 MB özel 154 handle 676 gdi 68 user 41 thread 25
+normal 15 dk: CPU 36.2% RAM 140 MB özel 137 handle 660 gdi 68 user 41 thread 22
