@@ -11,33 +11,61 @@ using System.Windows.Threading;
 
 namespace Vakit;
 
-/// Ein Teil des Bildes, fertig gezeichnet als Bitmap (wird nur bei Änderung neu gezeichnet)
+/// Ein Teil des Bildes, fertig gezeichnet als Pixel (wird nur bei Änderung neu gezeichnet)
 sealed class Parca
 {
-    public readonly DrawingVisual V = new();
     readonly RenderTargetBitmap _b;
     readonly Matrix _m;
+    readonly int _x, _y, _w, _h;
+    readonly int[] _p;
     string _key;
+    public double Opacity = 1;
     public Parca(Rect design, double s, double ox, double oy)
     {
-        double x = Math.Floor(design.X * s + ox), y = Math.Floor(design.Y * s + oy);
-        int w = (int)Math.Ceiling(design.Right * s + ox - x), h = (int)Math.Ceiling(design.Bottom * s + oy - y);
-        _b = new RenderTargetBitmap(Math.Max(1, w), Math.Max(1, h), 96, 96, PixelFormats.Pbgra32);
-        _m = new Matrix(s, 0, 0, s, ox - x, oy - y);
-        RenderOptions.SetBitmapScalingMode(V, BitmapScalingMode.NearestNeighbor);
-        using var dc = V.RenderOpen();
-        dc.DrawImage(_b, new Rect(x, y, _b.PixelWidth, _b.PixelHeight));
+        _x = (int)Math.Floor(design.X * s + ox);
+        _y = (int)Math.Floor(design.Y * s + oy);
+        _w = Math.Max(1, (int)Math.Ceiling(design.Right * s + ox - _x));
+        _h = Math.Max(1, (int)Math.Ceiling(design.Bottom * s + oy - _y));
+        _b = new RenderTargetBitmap(_w, _h, 96, 96, PixelFormats.Pbgra32);
+        _p = new int[_w * _h];
+        _m = new Matrix(s, 0, 0, s, ox - _x, oy - _y);
     }
-    public void Draw(string key, Action<DrawingContext> a)
+    /// true = neu gezeichnet
+    public bool Draw(string key, Action<DrawingContext> a)
     {
-        if (key == _key) return;
+        if (key == _key) return false;
         _key = key;
         var d = new DrawingVisual();
         TextOptions.SetTextRenderingMode(d, TextRenderingMode.Grayscale);
-        RenderOptions.SetBitmapScalingMode(d, BitmapScalingMode.HighQuality);
         using (var dc = d.RenderOpen()) { dc.PushTransform(new MatrixTransform(_m)); a(dc); }
         _b.Clear();
         _b.Render(d);
+        _b.CopyPixels(_p, _w * 4, 0);
+        return true;
+    }
+    public void Compose(int[] dst) => Array.Copy(_p, dst, _p.Length); // unterste Ebene, ganzer Bildschirm
+    /// Über das Gesamtbild legen
+    public void Over(int[] dst, int W, int H)
+    {
+        var o = (uint)Math.Round(Opacity * 256);
+        if (o == 0) return;
+        System.Threading.Tasks.Parallel.For(Math.Max(0, _y), Math.Min(H, _y + _h), y =>
+        {
+            var r = (y - _y) * _w - _x;
+            for (int x = Math.Max(0, _x), e = Math.Min(W, _x + _w); x < e; x++)
+            {
+                var f = (uint)_p[r + x];
+                if (f == 0) continue;
+                if (o != 256) f = ((f & 0xFF00FF) * o >> 8 & 0xFF00FF) | ((f >> 8 & 0xFF00FF) * o & 0xFF00FF00);
+                var ia = 255 - (f >> 24);
+                if (ia == 0) { dst[y * W + x] = (int)f; continue; }
+                var c = (uint)dst[y * W + x];
+                uint rb = (c & 0xFF00FF) * ia + 0x800080, ag = (c >> 8 & 0xFF00FF) * ia + 0x800080;
+                rb = (rb + (rb >> 8 & 0xFF00FF)) >> 8 & 0xFF00FF;
+                ag = ag + (ag >> 8 & 0xFF00FF) & 0xFF00FF00;
+                dst[y * W + x] = (int)(f + (rb | ag));
+            }
+        });
     }
 }
 
@@ -48,8 +76,10 @@ sealed class Sahne : FrameworkElement
     int _w, _h;
     double _s, _ox, _oy, _k = 1;
     Arka _arka;
-    DrawingVisual _bg, _dot, _glow, _deco, _over;
-    Parca _static, _count, _logo;
+    DrawingVisual _bg, _dot, _glow, _logo, _deco, _over;
+    Parca _static, _count;
+    int[] _fore;
+    bool _dirty;
     Parca[] _cells, _daily;
     BitmapSource _shA, _shB, _shC;
     readonly System.Diagnostics.Stopwatch _sw = System.Diagnostics.Stopwatch.StartNew();
@@ -68,7 +98,9 @@ sealed class Sahne : FrameworkElement
     // Fläche für Mausbewegung und Doppelklick
     protected override HitTestResult HitTestCore(PointHitTestParameters p) => new PointHitTestResult(this, p.HitPoint);
 
-    const double CardY = 251.5, CardH = 450, NextX = 70, NextW = 784.8, DailyX = 890.8, DailyW = 959.2, CellY = 735.5, CellH = 270.5, CellW = 1670 / 6.0;
+    const double CardY = 251.5, CardH = 450, NextX = 70, NextW = 784.8, DailyX = 890.8, DailyW = 959.2, CellY = 735.5, CellH = 269.5, CellW = 1670 / 6.0;
+    const double HeadY = 44.5; // 43 + 4 + 66 + 2 + 34 = 149 von 150
+    const double LogoY = 44 + (150 - 144.9) / 2;
     static double CellX(int i) => 70 + i * (CellW + 22);
 
     /// Größe in echten Pixeln, k = Windows-Skalierung
@@ -87,11 +119,21 @@ sealed class Sahne : FrameworkElement
         _bg = new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(_bg, BitmapScalingMode.NearestNeighbor);
         using (var dc = _bg.RenderOpen()) dc.DrawImage(_arka.Bmp, new Rect(0, 0, w, h));
-        _static = P(0, 0, 1920, 1080);
+        _static = new Parca(new Rect(-_ox / _s, -_oy / _s, w / _s, h / _s), _s, _ox, _oy);
         _dot = D();
         _count = P(NextX, CardY, NextW, CardH);
         _glow = D();
-        _logo = P(60, 40, 170, 160);
+        _logo = new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(_logo, BitmapScalingMode.NearestNeighbor);
+        using (var dc = _logo.RenderOpen())
+        {
+            // Logo aus vier Ebenen, in der Kopfzeile (150 hoch) mittig
+            double lx = 70 * _s + _ox, ly = LogoY * _s + _oy, lw = 150 * _s, lh = 144.9 * _s;
+            int x0 = (int)lx, y0 = (int)ly, w0 = (int)Math.Ceiling(lx + lw) - x0, h0 = (int)Math.Ceiling(ly + lh) - y0;
+            foreach (var n in new[] { "arch", "book", "dome", "cres" })
+                dc.DrawImage(Kucult.To($"cami_{n}", lx - x0, ly - y0, lw, lh, w0, h0), new Rect(x0, y0, w0, h0));
+        }
+        _fore = new int[w * h];
         _daily = new[] { P(DailyX, CardY, DailyW, CardH), P(DailyX, CardY, DailyW, CardH) };
         _cells = Enumerable.Range(0, 6).Select(i => P(CellX(i) - 80, CellY - 80, CellW + 160, CellH + 160)).ToArray();
         _deco = D();
@@ -104,7 +146,7 @@ sealed class Sahne : FrameworkElement
         _shA = Sh(NextW, CardH, 36, 30, C.Rgb(0x80000000));
         _shB = Sh(DailyW, CardH, 36, 30, C.Rgb(0x80000000));
         _shC = Sh(CellW, CellH, 30, 40, C.Gold.A(.25));
-        foreach (var v in new Visual[] { _bg, _static.V, _dot, _count.V, _glow, _logo.V, _daily[0].V, _daily[1].V }.Concat(_cells.Select(x => (Visual)x.V)).Concat(new Visual[] { _deco, _over })) _c.Add(v);
+        foreach (var v in new Visual[] { _bg, _dot, _glow, _logo, _deco, _over }) _c.Add(v);
         for (var i = 0; i < 6; i++) _op[i] = -1;
         _sec = -1;
         _dailyKey = _overKey = null;
@@ -135,7 +177,6 @@ sealed class Sahne : FrameworkElement
         var s = Prayer.Status();
         var sec = s.Now.Ticks / TimeSpan.TicksPerSecond;
         var blue = Ramazan.DayNo(s.Berlin) != null || Ramazan.Bayram(s.Berlin) || FastInfo.Of(s) != null;
-        _arka.Draw(t, blue);
         if (sec != _sec || force)
         {
             _sec = sec;
@@ -146,6 +187,15 @@ sealed class Sahne : FrameworkElement
         }
         Anim(t, dt, blue, s);
         Over();
+        if (_dirty)
+        {
+            _static.Compose(_fore);
+            _count.Over(_fore, _w, _h);
+            foreach (var d in _daily) d.Over(_fore, _w, _h);
+            foreach (var c in _cells) c.Over(_fore, _w, _h);
+        }
+        _arka.Draw(t, blue, _fore, _dirty);
+        _dirty = false;
     }
 
     void Second(Status s)
@@ -162,19 +212,13 @@ sealed class Sahne : FrameworkElement
             _ => "Vilsbiburg için otomatik hesaplanır · Diyanet takviminden 1–2 dk farklı olabilir",
         };
         if (!Ekran.Full) note += "   ·   Esc: tam ekrandan çık · F11: tam ekran";
-        _static.Draw($"{b:yyyyMMddHHmm}|{s.Next}|{s.NextT.Ticks}|{f?.Kind}{f?.Combined}{f?.Target.Ticks}|{day}|{bay}|{note}", dc => Static(dc, s, f, dual, day, bay, note));
-        _count.Draw(null + Status.Clk(s.SecsLeft) + s.Next + dual, dc => Count(dc, s, f, dual));
-        _logo.Draw("logo", dc =>
-        {
-            // Logo aus vier Ebenen, in der Zeile (150 hoch) mittig
-            foreach (var n in new[] { "arch", "book", "dome", "cres" })
-                dc.DrawImage(new BitmapImage(new Uri($"pack://application:,,,/NamazVakitleri;component/img/cami_{n}.png")), new Rect(70, 44 + (150 - 144.9) / 2, 150, 144.9));
-        });
+        _dirty |= _static.Draw($"{b:yyyyMMddHHmm}|{s.Next}|{s.NextT.Ticks}|{f?.Kind}{f?.Combined}{f?.Target.Ticks}|{day}|{bay}|{note}", dc => Static(dc, s, f, dual, day, bay, note));
+        _dirty |= _count.Draw(Status.Clk(s.SecsLeft) + s.Next + dual, dc => Count(dc, s, f, dual));
         for (var i = 0; i < 6; i++)
         {
             var n = i;
             bool active = i == s.Cur && i != 1, next = i == s.Next && !s.Tomorrow;
-            _cells[i].Draw($"{active}{next}{Prayer.Hm(s.Today[i])}", dc => Cell(dc, n, active, next, Prayer.Hm(s.Today[n])));
+            _dirty |= _cells[i].Draw($"{active}{next}{Prayer.Hm(s.Today[i])}", dc => Cell(dc, n, active, next, Prayer.Hm(s.Today[n])));
         }
         Daily1(b, bay);
     }
@@ -183,13 +227,13 @@ sealed class Sahne : FrameworkElement
     {
         var b = s.Berlin;
         // Kopfzeile
-        Yazi.Amiri.Draw(dc, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", 30, C.Solid(C.Gold), 250, 44);
-        Yazi.Marcellus.Draw(dc, "Muslimgemeinde Vilsbiburg e.V.", 46, C.Solid(C.Text), 250, 101, 0, 1.2);
+        Yazi.Amiri.Draw(dc, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", 30, C.Solid(C.Gold), 250, HeadY);
+        Yazi.Marcellus.Draw(dc, "Muslimgemeinde Vilsbiburg e.V.", 46, C.Solid(C.Text), 250, HeadY + 47, 0, 1.2);
         var extra = bay ? "   ·   Ramazan Bayramı" : day != null ? $"   ·   Ramazan'ın {day}. günü" : "";
-        Yazi.Mnr(600).Draw(dc, "Merkez Camii · Namaz Vakitleri" + extra, 24, C.Solid(C.Gold), 250, 161);
+        Yazi.Mnr(600).Draw(dc, "Merkez Camii · Namaz Vakitleri" + extra, 24, C.Solid(C.Gold), 250, HeadY + 115);
         Yazi.Tab700.Draw(dc, $"{b:HH}:{b:mm}", 92, C.Solid(C.Text), 1850, 44, 1, 2, 1);
         Yazi.Mnr(600).Draw(dc, L.Miladi(b), 26, C.Solid(C.Text), 1850, 144, 1);
-        Yazi.Mnr(400).Draw(dc, L.Hicri(b), 24, C.Solid(C.Gold), 1850, 180, 1);
+        Yazi.Mnr(400).Draw(dc, L.Hicri(b), 24, C.Solid(C.Gold), 1850, 181, 1);
         dc.DrawRectangle(C.Lin(new(70, 0), new(1850, 0), (0, C.Clear), (.5, C.Gold), (1, C.Clear)), null, new Rect(70, 216, 1780, 1.5));
         // Karten
         Shadow(dc, _shA, NextX, CardY + 14, 30);
@@ -202,9 +246,9 @@ sealed class Sahne : FrameworkElement
         var kick = f is { Combined: true } ? f.Kind == "iftar" ? "İFTAR VAKTİ" : "SAHUR · İMSAK VAKTİ" : "SIRADAKİ VAKİT";
         var kw = Yazi.Mnr(700).Wide(kick, 30, 6);
         var left = cx - (30 + 14 + kw) / 2;
-        _dotAt = new Point(left + 15, y + 20.5);
+        _dotAt = new Point(left + 15, y + 21.5);
         Yazi.Mnr(700).Draw(dc, kick, 30, C.Solid(C.Gold), left + 44, y, 0, 6);
-        y += 41 + (dual ? 8 : 14);
+        y += 43 + (dual ? 8 : 14);
         double ms = dual ? 52 : 60;
         Yazi.Marcellus.Draw(dc, $"{L.Tr[s.Next]}{(s.Tomorrow ? " · yarın" : "")}  ·  {Prayer.Hm(s.NextT)}", ms, C.Solid(C.Text), cx, y, .5);
         y += Yazi.Marcellus.High(ms) + 2;
@@ -222,18 +266,18 @@ sealed class Sahne : FrameworkElement
             dc.DrawRectangle(C.Lin(new(NextX + 41, 0), new(NextX + NextW - 41, 0), (0, C.Clear), (.5, C.Gold), (1, C.Clear)), null, new Rect(NextX + 41, y, NextW - 82, 1.5));
             y += 11.5;
             var (t1, t2, r) = DualText(f, s, cx);
-            var top = y + (69 - 66) / 2.0;
+            var top = y + (69 - 68) / 2.0;
             Yazi.Mnr(800).Draw(dc, t1, 26, C.Solid(C.Gold), r, top, 1, 4);
-            Yazi.Mnr(600).Draw(dc, t2, 22, C.Solid(C.Muted), r, top + 36, 1);
+            Yazi.Mnr(600).Draw(dc, t2, 22, C.Solid(C.Muted), r, top + 37, 1);
         }
-        Yazi.Mnr(400).Draw(dc, note, 19, C.Solid(C.Muted), 960, 1024, .5);
+        Yazi.Mnr(400).Draw(dc, note, 19, C.Solid(C.Muted), 960, 1023, .5);
         Yazi.Mnr(600).Draw(dc, $"v{Surum.AppVersion}", 17, C.Solid(C.Text.A(.75)), 1894, 1068 - Yazi.Mnr(600).High(17), 1);
     }
     Point _dotAt;
 
     static double NextTop(bool dual) => CardY + CardH / 2 - (dual
-        ? 41 + 8 + Yazi.Marcellus.High(52) + 2 + Yazi.Amiri.High(30) + Yazi.Tab700.High(104, 1.05) + 8 + 1.5 + 10 + Yazi.Tab700.High(66, 1.05)
-        : 41 + 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36) + Yazi.Tab700.High(140, 1.05) + Yazi.Mnr(600).High(28)) / 2;
+        ? 43 + 8 + Yazi.Marcellus.High(52) + 2 + Yazi.Amiri.High(30) + Yazi.Tab700.High(104, 1.05) + 8 + 1.5 + 10 + Yazi.Tab700.High(66, 1.05)
+        : 43 + 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36) + Yazi.Tab700.High(140, 1.05) + Yazi.Mnr(600).High(28)) / 2;
 
     static (string, string, double) DualText(FastInfo f, Status s, double cx)
     {
@@ -253,7 +297,7 @@ sealed class Sahne : FrameworkElement
     void Count(DrawingContext dc, Status s, FastInfo f, bool dual)
     {
         var cx = NextX + NextW / 2;
-        var y = NextTop(dual) + 41 + (dual ? 8 + Yazi.Marcellus.High(52) + 2 + Yazi.Amiri.High(30) : 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36));
+        var y = NextTop(dual) + 43 + (dual ? 8 + Yazi.Marcellus.High(52) + 2 + Yazi.Amiri.High(30) : 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36));
         Big(dc, Status.Clk(s.SecsLeft), dual ? 104 : 140, cx, y, .5);
         if (!dual) return;
         y += Yazi.Tab700.High(104, 1.05) + 19.5;
@@ -269,10 +313,10 @@ sealed class Sahne : FrameworkElement
                 : C.Lin(r.TopLeft, r.BottomRight, (0, Colors.White.A(.08)), (1, Colors.White.A(.02))),
             active ? C.Gold : next ? C.Gold.A(.55) : C.Line, active ? 3 : 1.5);
         double cx = r.X + r.Width / 2, y = r.Y + (r.Height - (43 + 46 + 30 + 4 + 82)) / 2;
-        Yazi.Amiri.Draw(dc, L.Ar[i], 36, C.Solid(C.Gold.A(active ? 1 : .85)), cx, y, .5, 0, 1.2);
-        Yazi.Mnr(800).Draw(dc, L.Tr[i], 40, C.Solid(active ? C.Gold : C.Text), cx, y + 43, .5, 0, 1.15);
-        Yazi.Mnr(600).Draw(dc, L.De[i], 23, C.Solid(C.Muted), cx, y + 89, .5, 0, 1.3);
-        Yazi.Tab800.Draw(dc, time, 78, C.Solid(C.Text), cx, y + 123, .5, 0, 1.05);
+        Yazi.Amiri.Draw(dc, L.Ar[i], 36, C.Solid(C.Gold.A(active ? 1 : .85)), cx, y, .5, .25, 1.2);
+        Yazi.Mnr(800).Draw(dc, L.Tr[i], 40, C.Solid(active ? C.Gold : C.Text), cx, y + 43, .5, .25, 1.15);
+        Yazi.Mnr(600).Draw(dc, L.De[i], 23, C.Solid(C.Muted), cx, y + 89, .5, .25, 1.3);
+        Yazi.Tab800.Draw(dc, time, 78, C.Solid(C.Text), cx, y + 123, .5, .25, 1.05);
     }
 
     // ---------- Ayet / Hadis / Bayram ----------
@@ -286,8 +330,9 @@ sealed class Sahne : FrameworkElement
         _dailyCur = 1 - _dailyCur;
         _daily[_dailyCur].Draw(key, dc => { if (bay) BayramText(dc); else if (it != null) DailyText(dc, it); });
         _fade = first || bay ? 1 : 0;
-        _daily[_dailyCur].V.Opacity = _fade;
-        _daily[1 - _dailyCur].V.Opacity = 1 - _fade;
+        _daily[_dailyCur].Opacity = _fade;
+        _daily[1 - _dailyCur].Opacity = 1 - _fade;
+        _dirty = true;
     }
 
     void BayramText(DrawingContext dc)
@@ -319,7 +364,7 @@ sealed class Sahne : FrameworkElement
         if (ar.Count > 0) y += 22;
         foreach (var l in ar) { Yazi.Amiri.Draw(dc, l, 42, C.Solid(C.Gold), 0, y, .5, 0, 1.65); y += la; }
         if (tr.Count > 0) y += 18;
-        foreach (var l in tr) { Yazi.Mnr(400).Draw(dc, l, 31, C.Solid(C.Text.A(.9)), 0, y, .5, 0, 1.45); y += lt; }
+        foreach (var l in tr) { Yazi.Mnr(400).Draw(dc, l, 31, C.Solid(C.Text.A(.9)), 0, y, .5, .25, 1.45); y += lt; }
         y += 16;
         foreach (var l in src) { Yazi.Mnr(600).Draw(dc, l, 23, C.Solid(C.Muted), 0, y, .5); y += ls; }
         dc.Pop();
@@ -348,21 +393,23 @@ sealed class Sahne : FrameworkElement
             dc.DrawEllipse(C.Solid(C.Gold), null, _dotAt, 6, 6);
         }
         var q = t / 2 % 2;
-        var g = new Point(70 + 150 * .51, 46.55 + 150 * .255);
+        var g = new Point(70 + 150 * .51, LogoY + 150 * .255);
         using (var dc = _glow.RenderOpen())
             dc.DrawEllipse(C.Rad(g, 24, (0, C.Gold.A(.45 * (.35 + .65 * Ease(q > 1 ? 2 - q : q)))), (1, C.Clear)), null, g, 24, 24);
         if (_fade < 1)
         {
             _fade = Math.Min(1, _fade + dt / .9);
-            _daily[_dailyCur].V.Opacity = _fade;
-            _daily[1 - _dailyCur].V.Opacity = 1 - _fade;
+            _daily[_dailyCur].Opacity = _fade;
+            _daily[1 - _dailyCur].Opacity = 1 - _fade;
+            _dirty = true;
         }
         for (var i = 0; i < 6; i++)
         {
             var o = i < s.Cur || i == s.Cur && i == 1 ? .45 : 1;
             if (_op[i] == o) continue;
             _op[i] = _op[i] < 0 ? o : _op[i] < o ? Math.Min(o, _op[i] + dt * .55 / .6) : Math.Max(o, _op[i] - dt * .55 / .6);
-            _cells[i].V.Opacity = _op[i];
+            _cells[i].Opacity = _op[i];
+            _dirty = true;
         }
         using (var dc = _deco.RenderOpen()) if (blue) Sus.Draw(dc, t / 12 % 1);
     }

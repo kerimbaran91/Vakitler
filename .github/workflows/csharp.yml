@@ -40,6 +40,7 @@ jobs:
           Start-Process $exe -ArgumentList "--dump=out\dump_cs.txt" -Wait
           Start-Process $exe -ArgumentList "--ci","--render=out\r_normal.png" -Wait
           Start-Process $exe -ArgumentList "--ci","--render=out\r_ramazan.png","--test-ramazan","--test-saat=13:00" -Wait
+          Start-Process $exe -ArgumentList "--ci","--render=out\r_golden.png","--test-saat=07:47" -Wait
           Start-Process $exe -ArgumentList "--ci","--render=out\r_bayram.png","--test-bayram" -Wait
           function Shot($name, $argsList) {
             $p = Start-Process -FilePath $exe -ArgumentList $argsList -PassThru

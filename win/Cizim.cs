@@ -58,8 +58,9 @@ sealed class Yazi
     public static readonly Yazi Tab700 = new("MnrTab700", 1.066, 0.3), Tab800 = new("MnrTab800", 1.066, 0.3),
         Marcellus = new("Marcellus", 0.97412109375, 0.27978515625), Amiri = new("Amiri", 1.124, 0.634);
 
-    public double High(double size, double h = 0) => R((h > 0 ? h : _asc + _desc) * size);
-    double Base(double size, double h) => R(_asc * size * (h > 0 ? h / (_asc + _desc) : 1));
+    // Standardhöhe 1,43 und Abstand 0,25 stammen aus dem alten Programm; Zeilenabstand wird oben und unten gleich verteilt
+    public double High(double size, double h = 1.43) => R(h * size);
+    double Base(double size, double h) => R(_asc * size + (h - _asc - _desc) * size / 2);
     static double R(double v) => Math.Round(v, MidpointRounding.AwayFromZero);
 
     static readonly CultureInfo Cu = CultureInfo.GetCultureInfo("tr-TR");
@@ -67,16 +68,20 @@ sealed class Yazi
     FormattedText F(string s, double size, Brush b, bool rtl = false) =>
         new(s, Cu, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, _t, size, b, null, TextFormattingMode.Ideal, 1.0);
 
-    public double Wide(string s, double size, double ls = 0) => F(s, size, Brushes.White, Rtl(s)).WidthIncludingTrailingWhitespace + s.Length * ls;
+    public double Wide(string s, double size, double ls = .25)
+    {
+        var rtl = Rtl(s);
+        return F(s, size, Brushes.White, rtl).WidthIncludingTrailingWhitespace + (rtl ? 0 : s.Length * ls);
+    }
 
     /// Eine Zeile. x = linke Kante, bei align 0.5 = Mitte, bei 1 = rechte Kante. Gibt die Breite zurück.
-    public double Draw(DrawingContext dc, string s, double size, Brush b, double x, double y, double align = 0, double ls = 0, double h = 0)
+    public double Draw(DrawingContext dc, string s, double size, Brush b, double x, double y, double align = 0, double ls = .25, double h = 1.43)
     {
         var rtl = Rtl(s);
         var w = Wide(s, size, ls);
         var left = x - w * align;
         var by = y + Base(size, h);
-        if (ls == 0)
+        if (ls == 0 || rtl)
         {
             var f = F(s, size, b, rtl);
             dc.DrawText(f, new Point(rtl ? left + w : left, by - f.Baseline));
@@ -164,7 +169,7 @@ static class Golge
 /// Hintergrund: Licht + langsam wanderndes Ornament-Muster, selbst zusammengerechnet (sparsam und ohne Grafikkarte)
 sealed class Arka
 {
-    const int Ph = 8; // Zwischenschritte pro Pixel
+    const int Ph = 4; // Zwischenschritte pro Pixel
     public readonly WriteableBitmap Bmp;
     readonly int _w, _h, _tile;
     readonly int[] _base;       // 0x00RRGGBB
@@ -252,10 +257,10 @@ sealed class Arka
     }
 
     /// t = Sekunden seit Start; eine Kachel in 90 s wie bisher. Gibt true zurück, wenn neu gezeichnet wurde.
-    public unsafe bool Draw(double t, bool blue)
+    public unsafe bool Draw(double t, bool blue, int[] fore, bool changed)
     {
         var step = (int)(t / 90 * _tile * Ph) % (_tile * Ph);
-        if (step == _step && blue == _blue) return false;
+        if (step == _step && blue == _blue && !changed) return false;
         (_step, _blue) = (step, blue);
         var pat = _pat[step % Ph];
         int off = step / Ph, w = _w, tile = _tile;
@@ -273,6 +278,7 @@ sealed class Arka
                 fixed (ushort* m = &_mask[y * w])
                 fixed (byte* pr = &pat[py])
                 fixed (int* lut = _lut)
+                fixed (int* fo = &fore[y * w])
                     for (var x = 0; x < w; x++)
                     {
                         var c = b[x];
@@ -286,12 +292,52 @@ sealed class Arka
                             g += ((0xBF - g) * a + 32640) / 65280;
                             bl += ((0x72 - bl) * a + 32640) / 65280;
                         }
-                        o[x] = blue ? lut[(int)((77 * r + 151 * g + 28 * bl) * 1023L / 65280)] : r << 16 | g << 8 | bl;
+                        c = blue ? lut[(77 * r + 151 * g + 28 * bl) * 257 >> 14] : r << 16 | g << 8 | bl;
+                        // Vordergrund (Karten, Texte) darüberlegen
+                        uint f = (uint)fo[x], ia = 255 - (f >> 24);
+                        if (ia == 0) c = (int)f;
+                        else if (ia != 255)
+                        {
+                            uint rb = ((uint)c & 0xFF00FF) * ia + 0x800080, gg = ((uint)c >> 8 & 0xFF) * ia + 0x80;
+                            rb = (rb + (rb >> 8 & 0xFF00FF)) >> 8 & 0xFF00FF;
+                            gg = (gg + (gg >> 8)) >> 8;
+                            c = (int)(f + (rb | gg << 8));
+                        }
+                        o[x] = c & 0xFFFFFF;
                     }
             });
             Bmp.AddDirtyRect(new Int32Rect(0, 0, _w, _h));
         }
         finally { Bmp.Unlock(); }
         return true;
+    }
+}
+
+/// Bild sauber verkleinern (Flächenmittel) – für das Logo
+static class Kucult
+{
+    public static BitmapSource To(string res, double ox, double oy, double w, double h, int W, int H)
+    {
+        var src = new FormatConvertedBitmap(new BitmapImage(new Uri($"pack://application:,,,/NamazVakitleri;component/img/{res}.png")), PixelFormats.Pbgra32, null, 0);
+        int sw = src.PixelWidth, sh = src.PixelHeight;
+        var p = new byte[sw * sh * 4];
+        src.CopyPixels(p, sw * 4, 0);
+        var o = new byte[W * H * 4];
+        for (var y = 0; y < H; y++)
+            for (var x = 0; x < W; x++)
+            {
+                double x0 = (x - ox) / w * sw, x1 = (x + 1 - ox) / w * sw, y0 = (y - oy) / h * sh, y1 = (y + 1 - oy) / h * sh, area = (x1 - x0) * (y1 - y0);
+                double a = 0, b = 0, c = 0, d = 0;
+                for (var v = Math.Max(0, (int)y0); v < Math.Min(sh, y1); v++)
+                    for (var u = Math.Max(0, (int)x0); u < Math.Min(sw, x1); u++)
+                    {
+                        var k = Math.Max(0, Math.Min(u + 1, x1) - Math.Max(u, x0)) * Math.Max(0, Math.Min(v + 1, y1) - Math.Max(v, y0));
+                        var i = (v * sw + u) * 4;
+                        a += p[i] * k; b += p[i + 1] * k; c += p[i + 2] * k; d += p[i + 3] * k;
+                    }
+                var j = (y * W + x) * 4;
+                o[j] = (byte)(a / area + .5); o[j + 1] = (byte)(b / area + .5); o[j + 2] = (byte)(c / area + .5); o[j + 3] = (byte)(d / area + .5);
+            }
+        return BitmapSource.Create(W, H, 96, 96, PixelFormats.Pbgra32, null, o, W * 4);
     }
 }
