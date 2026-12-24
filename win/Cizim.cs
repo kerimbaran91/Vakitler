@@ -93,7 +93,7 @@ sealed class Yazi
             var f = F(s[i].ToString(), size, b);
             // Position = Breite bis einschließlich dieses Zeichens minus eigene Breite (mit Unterschneidung)
             var px = F(s[..(i + 1)], size, b).WidthIncludingTrailingWhitespace - f.WidthIncludingTrailingWhitespace;
-            dc.DrawText(f, new Point(left + px + i * ls, by - f.Baseline));
+            dc.DrawText(f, new Point(left + px + (i + .5) * ls, by - f.Baseline));
         }
         return w;
     }

@@ -90,7 +90,7 @@ static class Rep
     public static void Init(string[] args)
     {
         _ready = true;
-        _ci = args.Contains("--ci");
+        _ci = args.Contains("--ci") || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"; // Testrechner meldet nie etwas
         _started = DateTime.Now;
         Log($"Başladı v{V} {string.Join(' ', args)}");
         Prefs.Count("st_starts");
@@ -117,8 +117,8 @@ static class Rep
                     $"Önceki çalışma düzgün kapanmadı.\n\n- Son sinyal: `{last:yyyy-MM-dd HH:mm:ss}`\n- Yeniden başlatan: {by}\n{Info(false)}\n\n<details><summary>Son 50 satır protokol</summary>\n\n```\n{tail}\n```\n</details>"));
             }
         }
-        if (_ci) return;
         CheckUpdateResult();
+        if (_ci) return;
         Heartbeat();
         _beat = new System.Threading.Timer(_ => { Heartbeat(); _ = CheckDaily(); }, null, 60000, 60000);
     }

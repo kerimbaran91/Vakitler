@@ -3,7 +3,7 @@
   #define MyVersion "1.0"
 #endif
 #ifndef Src
-  #define Src "..\build\windows\x64\runner\Release"
+  #define Src "..\yayin"
 #endif
 
 [Setup]
@@ -37,6 +37,15 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; Dateien des alten Flutter-Programms (v1.x) entfernen
+Type: filesandordirs; Name: "{app}\data"
+Type: files; Name: "{app}\flutter_windows.dll"
+Type: files; Name: "{app}\*_plugin.dll"
+Type: files; Name: "{app}\msvcp140*.dll"
+Type: files; Name: "{app}\concrt140.dll"
+Type: files; Name: "{app}\vcruntime140*.dll"
 
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

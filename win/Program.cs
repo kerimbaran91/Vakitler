@@ -88,7 +88,13 @@ static class Program
     {
         if (Interlocked.Exchange(ref _closing, 1) == 1) return;
         Rep.CleanExit(why);
-        try { Application.Current?.Dispatcher.InvokeAsync(Tray.Remove).Task.Wait(1500); } catch { }
+        // Falls das Beenden hängt: nach 4 s hart beenden
+        new Thread(() => { Thread.Sleep(4000); Process.GetCurrentProcess().Kill(); }) { IsBackground = true }.Start();
+        try
+        {
+            if (Application.Current?.Dispatcher is { } d) { if (d.CheckAccess()) Tray.Remove(); else d.InvokeAsync(Tray.Remove).Task.Wait(1500); }
+        }
+        catch { }
         Environment.Exit(0);
     }
 

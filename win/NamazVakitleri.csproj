@@ -20,7 +20,7 @@
     <SelfContained>true</SelfContained>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
-    <TieredPGO>true</TieredPGO>
+    <PublishReadyToRun>true</PublishReadyToRun>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <NoWarn>WFAC010;WFO0003;NU1701</NoWarn>
   </PropertyGroup>

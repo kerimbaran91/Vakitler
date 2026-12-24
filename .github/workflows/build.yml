@@ -2,7 +2,7 @@ name: Windows derle
 
 on:
   push:
-    branches: [main]
+    branches: [main, csharp]
     paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json', 'CLAUDE.md']
   workflow_dispatch:
     inputs:
@@ -29,60 +29,26 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Flutter kur
-        shell: pwsh
-        run: |
-          git clone --depth 1 -b stable https://github.com/flutter/flutter.git C:\flutter
-          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
-
-      - name: Proje hazırla
-        shell: bash
-        run: |
-          flutter --version
-          flutter create --platforms=windows --org de.merkezcamii --project-name vakitler .
-          rm -f test/widget_test.dart
-          python tool/patch_windows.py
-
-      - name: Kontrol ve derleme
+      - name: Derle
         shell: bash
         env:
           PROTOKOL_TOKEN: ${{ secrets.PROTOKOL_TOKEN }}
         run: |
           set -o pipefail
           mkdir -p out
-          flutter pub get 2>&1 | tee out/build-log.txt
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee -a out/build-log.txt
-          flutter test test/kayit_test.dart 2>&1 | tee out/kayit-test-log.txt
-          flutter test --update-goldens test/screen_test.dart 2>&1 | tee out/test-log.txt || true
-          cp test/ekran_test.png out/ 2>/dev/null || true
-          flutter build windows --release --dart-define=PROTOKOL_TOKEN="$PROTOKOL_TOKEN" 2>&1 | tee -a out/build-log.txt
-          if [ -n "$PROTOKOL_TOKEN" ]; then echo 'Protokol anahtarı: VAR' >> out/build-log.txt; else echo 'Protokol anahtarı: YOK' >> out/build-log.txt; fi
-
-      - name: Visual C++ dosyalarını programın yanına koy
-        shell: pwsh
-        run: |
-          $rel = "build\windows\x64\runner\Release"
-          foreach ($d in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","msvcp140_1.dll","msvcp140_2.dll","concrt140.dll")) {
-            $src = "C:\Windows\System32\$d"
-            if (Test-Path $src) { Copy-Item $src $rel -Force; "kopyalandı: $d" }
-          }
-          # Kontrol: hangi DLL'ler gerekiyor ve hepsi var mı?
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -like "*Hostx64\x64*" } | Select-Object -First 1
-          $need = @()
-          Get-ChildItem $rel -Include *.exe,*.dll -Recurse | ForEach-Object {
-            $need += (& $dumpbin.FullName /dependents $_.FullName) | Where-Object { $_ -match '^\s+(\S+\.dll)\s*$' } | ForEach-Object { $Matches[1].ToLower() }
-          }
-          $need = $need | Sort-Object -Unique
-          "Gerekli DLL'ler:"; $need
-          $missing = $need | Where-Object { ($_ -match '^(msvcp|vcruntime|concrt)') -and -not (Test-Path "$rel\$_") }
-          "DLL kontrolü: eksik = $($missing -join ', ')" | Tee-Object -Append out\build-log.txt
-          if ($missing) { throw "Eksik Visual C++ DLL: $missing" }
+          if [ -n "$PROTOKOL_TOKEN" ]; then
+            printf 'namespace Vakit;\nstatic class Gizli { public const string Token = "%s"; }\n' "$PROTOKOL_TOKEN" > win/Gizli.cs
+            echo 'Protokol anahtarı: VAR' > out/build-log.txt
+          else echo 'Protokol anahtarı: YOK' > out/build-log.txt; fi
+          dotnet --version | tee -a out/build-log.txt
+          dotnet publish win/NamazVakitleri.csproj -c Release -o yayin 2>&1 | grep -vE "^\s*$" | tee -a out/build-log.txt
+          test -f yayin/NamazVakitleri.exe
+          du -sh yayin | tee -a out/build-log.txt
 
       - name: Kurulum dosyası
         shell: pwsh
         run: |
-          $v = (Select-String -Path lib/version.dart -Pattern "appVersion = '([^']+)'").Matches[0].Groups[1].Value
+          $v = (Select-String -Path win/Version.cs -Pattern 'AppVersion = "([^"]+)"').Matches[0].Groups[1].Value
           "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
@@ -96,7 +62,8 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $exe = "build\windows\x64\runner\Release\NamazVakitleri.exe"
+          $exe = "$PWD\yayin\NamazVakitleri.exe"
+          Start-Process $exe -ArgumentList "--dump=out\dump_cs.txt" -Wait
           function Shot($name, $argsList) {
             $p = Start-Process -FilePath $exe -ArgumentList $argsList -PassThru
             Start-Sleep -Seconds 12
@@ -106,7 +73,7 @@ jobs:
             $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $bmp.Save("out\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
-            "$name alive: $(-not $p.HasExited)" | Out-File -Append out\shots.txt
+            "$name alive: $(-not $p.HasExited)" | Out-File -Append -Encoding utf8 out\shots.txt
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
           }
@@ -138,7 +105,7 @@ jobs:
             $g.Dispose(); $bmp.Dispose(); $frames++
             Start-Sleep -Milliseconds 200
           }
-          "Flacker-Test: $frames Bilder, auffällig: $($bad.Count) -> $($bad -join ', ')" | Out-File -Append out\shots.txt
+          "Flacker-Test: $frames Bilder, auffällig: $($bad.Count) -> $($bad -join ', ')" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           # Flacker-Test 2: Vakitwechsel (İkindi 14:05) – ganzer Bildschirm, Vergleich mit dem vorigen Bild
@@ -161,7 +128,7 @@ jobs:
             $g.Dispose(); $bmp.Dispose(); $frames++
             Start-Sleep -Milliseconds 150
           }
-          "Flacker-Test Vakitwechsel: $frames Bilder, auffällig: $($bad.Count) -> $($bad -join ', ')" | Out-File -Append out\shots.txt
+          "Flacker-Test Vakitwechsel: $frames Bilder, auffällig: $($bad.Count) -> $($bad -join ', ')" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           # Kayıt testi: a) normaler Vakit-Wechsel muss sauber sein, b) absichtliches Aufblitzen muss gefunden werden
@@ -237,7 +204,7 @@ jobs:
           $g.Dispose(); $bmp.Dispose()
           $pcNow = Get-Date
           Set-Date -Adjust ([TimeSpan]::FromMinutes(-7)) | Out-Null
-          "saat_test: PC-Uhr zeigte $($pcNow.ToString('HH:mm:ss')) (7 Min. vor), echte Zeit $((Get-Date).ToString('HH:mm:ss'))" | Out-File -Append out\shots.txt
+          "saat_test: PC-Uhr zeigte $($pcNow.ToString('HH:mm:ss')) (7 Min. vor), echte Zeit $((Get-Date).ToString('HH:mm:ss'))" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           # Hep önde testi: sehr schnelle Messung (tausende Abfragen/s) statt nur Fotos
@@ -251,7 +218,7 @@ jobs:
             [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
             public static bool Ours(int x, int y, int pid) { uint q; P p; p.X=x; p.Y=y; GetWindowThreadProcessId(WindowFromPoint(p), out q); return q == (uint)pid; }
             public static string Run(int pid, int secs, int x, int y) {
-              IntPtr h = FindWindow("FLUTTER_RUNNER_WIN32_WINDOW", "Namaz Vakitleri");
+              IntPtr h = FindWindow(null, "Namaz Vakitleri");
               if (h == IntPtr.Zero) return "Fenster nicht gefunden";
               long n=0; int lost=0, hidden=0; bool pt=true, po=true; var sw=Stopwatch.StartNew();
               while (sw.Elapsed.TotalSeconds < secs) {
@@ -276,7 +243,7 @@ jobs:
           Start-Sleep -Seconds 4
           Foto "onde_test"
           $neu = [Z]::Run($p.Id, 75, 40, $b.Height - 10)
-          "Vordergrund-Test NEU: $neu" | Out-File -Append out\shots.txt
+          "Vordergrund-Test NEU: $neu" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
           # b) Fremdes Fenster, das selbst „immer vorne“ ist: muss nach kurzer Zeit wieder dahinter liegen
           $cx = [int]($b.Width / 2); $cy = [int]($b.Height / 2)
@@ -291,28 +258,77 @@ jobs:
             Start-Sleep -Milliseconds 100
           }
           Start-Sleep -Seconds 1; Foto "verdeckt_nachher"
-          "Verdeckt-Test: verdeckt=$covered zurueck nach=$back s, fremdes Fenster lebt=$(-not $fp.HasExited)" | Out-File -Append out\shots.txt
+          "Verdeckt-Test: verdeckt=$covered zurueck nach=$back s, fremdes Fenster lebt=$(-not $fp.HasExited)" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Id $fp.Id -Force -ErrorAction SilentlyContinue
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
           if ($neu -notmatch 'vorne-verloren=0 ') { throw "Vordergrund geht noch verloren: $neu" }
           if (-not $covered -or $null -eq $back) { throw "Verdeckt-Test nicht bestanden" }
+          # Donma-Bekçisi testi: a) Bild steht, b) ganzes Fenster hängt – das Programm muss sich selbst neu öffnen
+          function DonmaTest($flag) {
+            $n0 = @(Get-Content "$kd\protokol.txt" -Encoding utf8).Count
+            (Get-Content "$kd\ayarlar.json" -Raw -Encoding utf8) -replace '"bk_last":"[^"]*",?', '' -replace ',}', '}' | Set-Content "$kd\ayarlar.json" -Encoding utf8
+            $p = Start-Process -FilePath $exe -ArgumentList "--ci",$flag,"--bekci-hizli" -PassThru
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $new = @()
+            while ($sw.Elapsed.TotalSeconds -lt 120) {
+              $new = @(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0
+              if ($new -match 'Yeniden açma düzeltti') { break }
+              Start-Sleep -Seconds 1
+            }
+            $sec = [int]$sw.Elapsed.TotalSeconds
+            $q = @(Get-Process NamazVakitleri -ErrorAction SilentlyContinue)
+            "== donma $flag ($sec s, alter Prozess beendet: $($p.HasExited), laufende: $($q.Count))`n$($new -join "`n")" | Out-File -Append -Encoding utf8 out\shots.txt
+            Foto "donma$flag"
+            $ok = ($new -match 'GÖRÜNTÜ DURDU').Count -eq 1 -and ($new -match 'Yeniden açma düzeltti').Count -eq 1 -and $p.HasExited -and $q.Count -eq 1
+            Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            if (-not $ok) { throw "Donma testi nicht bestanden: $flag" }
+          }
+          DonmaTest "--donma-test"
+          DonmaTest "--asili-test"
           # Güncelleme ekranı testi: kurulumu /SPLASH=1 ile sessiz çalıştır ve ekranı çek
           $setup = Get-ChildItem out\NamazVakitleri_v*.exe | Select-Object -First 1
-          $ip = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SPLASH=1" -PassThru
-          Start-Sleep -Milliseconds 1500
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("out\guncelleme_ekrani.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose(); $bmp.Dispose()
-          $ip.WaitForExit(120000) | Out-Null
-          "Kurulum çıkış kodu: $($ip.ExitCode)" | Out-File -Append out\shots.txt
-          Start-Sleep -Seconds 8
+          $app = "$env:LOCALAPPDATA\Programs\NamazVakitleri"
+          # Geçiş testi: erst das alte Flutter-Programm installieren und starten, dann so aktualisieren wie sein Updater
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v1.5.12/NamazVakitleri_v1.5.12.exe" -OutFile alt.exe
+          Start-Process -FilePath .\alt.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          Start-Sleep -Seconds 3
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
-          if ("$env:MSG".Contains("[reporttest]")) { Shot "rapor_testi" @("--ci", "--report-test") }
+          Start-Sleep -Seconds 1
+          Remove-Item "$kd\ayarlar.json*" -ErrorAction SilentlyContinue
+          Start-Process -FilePath "$app\NamazVakitleri.exe" -ArgumentList "--ci"
+          Start-Sleep -Seconds 10
+          Foto "gecis_1_eski"
+          $pref = Get-ChildItem "$env:APPDATA" -Recurse -Filter shared_preferences.json -ErrorAction SilentlyContinue | Select-Object -First 1
+          "alte Einstellungen: $($pref.FullName)" | Out-File -Append -Encoding utf8 out\shots.txt
+          $v = "$env:VERSION"
+          $j = Get-Content $pref.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+          $j | Add-Member -Force "flutter.lastVersion" "1.5.12"
+          $j | Add-Member -Force "flutter.upd_pending" (@{from="1.5.12";to="v$v";at=(Get-Date).ToString("s")} | ConvertTo-Json -Compress)
+          [IO.File]::WriteAllText($pref.FullName, ($j | ConvertTo-Json -Compress))
+          $n0 = @(Get-Content "$kd\protokol.txt" -Encoding utf8).Count
+          $gw = [Diagnostics.Stopwatch]::StartNew()
+          $ip = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SPLASH=1" -PassThru
+          Start-Sleep -Milliseconds 400
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Milliseconds 1200
+          Foto "guncelleme_ekrani"
+          $ip.WaitForExit(120000) | Out-Null
+          "Kurulum çıkış kodu: $($ip.ExitCode) ($([math]::Round($gw.Elapsed.TotalSeconds,1)) s)" | Out-File -Append -Encoding utf8 out\shots.txt
+          Start-Sleep -Seconds 12
+          Foto "gecis_2_yeni"
+          $new = @(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0
+          $rest = @(Get-ChildItem $app -Filter flutter_windows.dll) + @(Get-ChildItem $app -Filter data)
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).NamazVakitleri
+          "== gecis (alte Dateien übrig: $($rest.Count), Autostart: $run)`n$($new -join "`n")" | Out-File -Append -Encoding utf8 out\shots.txt
+          Copy-Item "$kd\ayarlar.json" out\ayarlar.txt -ErrorAction SilentlyContinue
+          if ($ip.ExitCode -ne 0 -or $rest.Count -ne 0 -or -not $run -or -not ($new -match "Güncelleme başarılı: v1.5.12 → v$([regex]::Escape($v))")) { throw "Geçiş testi nicht bestanden" }
+          # Watchdog-Aufruf darf das laufende Programm nicht stören
+          Start-Process -FilePath "$app\NamazVakitleri.exe" -ArgumentList "--watchdog" -Wait
+          if (@(Get-Process NamazVakitleri).Count -ne 1) { throw "Bekçi testi: falsche Anzahl Prozesse" }
+          Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 1
           Get-Content out\shots.txt
           Copy-Item "$env:LOCALAPPDATA\NamazVakitleri\protokol.txt" out\app-log.txt -ErrorAction SilentlyContinue
 
@@ -326,10 +342,10 @@ jobs:
           git init -q
           git config user.name "Vakitler"
           git config user.email "noreply@users.noreply.github.com"
-          git checkout -q -b build-windows
+          git checkout -q -b ${{ github.ref_name == 'csharp' && 'build-csharp' || 'build-windows' }}
           git add -A
           git commit -q -m "Windows build ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-windows
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ${{ github.ref_name == 'csharp' && 'build-csharp' || 'build-windows' }}
 
       - name: Sürüm yayınla (otomatik güncelleme)
         if: success() && (inputs.release || contains(github.event.head_commit.message, '[release]'))

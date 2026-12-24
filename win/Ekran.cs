@@ -565,11 +565,12 @@ sealed class Ekran : Window
         _guard = new() { Interval = TimeSpan.FromSeconds(5) };
         _guard.Tick += (_, _) => Guard();
         _guard.Start();
-        // Test der Donma-Bekçisi: nach 20 s absichtlich einfrieren
-        if (args.Contains("--donma-test"))
+        // Test der Donma-Bekçisi: nach 20 s absichtlich einfrieren (nur das Bild bzw. das ganze Fenster)
+        var hang = args.Contains("--asili-test");
+        if (hang || args.Contains("--donma-test"))
         {
             var f = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-            f.Tick += (_, _) => { f.Stop(); _s.Frozen = true; Rep.Log("Test: görüntü bilerek donduruldu"); };
+            f.Tick += (_, _) => { f.Stop(); _s.Frozen = true; Rep.Log("Test: görüntü bilerek donduruldu"); if (hang) System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite); };
             f.Start();
         }
     }
