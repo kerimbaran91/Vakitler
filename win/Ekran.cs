@@ -565,6 +565,17 @@ sealed class Ekran : Window
         _guard = new() { Interval = TimeSpan.FromSeconds(5) };
         _guard.Tick += (_, _) => Guard();
         _guard.Start();
+        // Beim Start einmalig nach vorne holen: nach einem Neustart liegt sonst kurz die Taskleiste davor
+        var n = 0;
+        var front = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        front.Tick += (_, _) =>
+        {
+            if (++n >= 5) front.Stop();
+            if (!Full || !Prefs.Front) return;
+            if (n == 1) Native.SetForegroundWindow(Native.Hwnd);
+            if (Native.FindCover() != null) Native.Raise();
+        };
+        front.Start();
         // Test der Donma-Bekçisi: nach 20 s absichtlich einfrieren (nur das Bild bzw. das ganze Fenster)
         var hang = args.Contains("--asili-test");
         if (hang || args.Contains("--donma-test"))

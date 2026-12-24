@@ -50,6 +50,7 @@ static class Program
         Ramazan.SetTest(args.Contains("--test-ramazan"), args.Contains("--test-bayram"));
         TestTime(args);
         if (args.FirstOrDefault(a => a.StartsWith("--hiz=")) is { } hz) Prayer.Speed = double.Parse(hz[6..]);
+        if (args.FirstOrDefault(a => a.StartsWith("--windows=")) is { } wf) { System.IO.File.WriteAllText(wf[10..], WinTest.Run()); return 0; }
         Diyanet.Load();
         Daily.Load();
         if (args.FirstOrDefault(a => a.StartsWith("--rapor=")) is { } rf) { System.IO.File.WriteAllText(rf[8..], Rep.DailyBody("2026-12-24", Prayer.NowBerlin)); return 0; }
@@ -66,6 +67,8 @@ static class Program
         Clock.Start();
         Bellek.Start(args.Contains("--bellek"));
         Updater.Start();
+        Yuk.Start();
+        WinOlay.Start();
         new Thread(() => { while (true) { show.WaitOne(); app.Dispatcher.BeginInvoke(() => win.SetFull(true)); } }) { IsBackground = true }.Start();
         if (!args.Contains("--ci")) _ = Task.Run(async () => { await Task.Delay(45000); Autostart.EnsureWatchdog(); });
         app.Run();
@@ -109,7 +112,8 @@ static class Program
             var i = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false };
             foreach (var a in _args.Where(a => a is "--ci" or "--nofull" or "--bekci-hizli" or "--istek-test" || a.StartsWith("--test-saat="))) i.ArgumentList.Add(a);
             i.ArgumentList.Add("--yeniden");
-            Process.Start(i);
+            var p = Process.Start(i);
+            Native.AllowSetForegroundWindow(p.Id); // das neue Programm darf sich nach vorne holen
         }
         catch (Exception e) { Rep.Log($"Yeniden açılamadı: {e.Message}"); return; }
         Quit($"Yeniden açılıyor: {why}");
@@ -130,4 +134,31 @@ static class Bellek
         using var p = Process.GetCurrentProcess();
         Rep.Log($"Bellek: yönetilen {vorher} → {GC.GetTotalMemory(false) / 1048576.0:0.0} MB, özel {p.PrivateMemorySize64 >> 20} MB, çalışma {p.WorkingSet64 >> 20} MB, handle {p.HandleCount}");
     }, null, 60000, log ? 60000 : 600000);
+}
+
+/// Prüfausgabe beim Bauen: nachgestellte Ereignisse und die echten des Testrechners
+static class WinTest
+{
+    public static string Run()
+    {
+        static string T(string p, int id, int lv, params (string, string)[] d)
+        {
+            var x = new System.Collections.Generic.Dictionary<string, string>();
+            foreach (var (k, v) in d) x[k] = v;
+            var r = WinOlay.Aciklama(p, id, lv, new DateTime(2026, 12, 24, 17, 27, 0), x);
+            return r == null ? "-" : $"{(r.Onemli ? "!" : ".")} {r.Metin}";
+        }
+        const string kp = "Microsoft-Windows-Kernel-Power", wu = "Microsoft-Windows-WindowsUpdateClient";
+        return string.Join("\n",
+            T(kp, 41, 1, ("BugcheckCode", "278"), ("PowerButtonTimestamp", "0")),
+            T(kp, 41, 1, ("BugcheckCode", "0"), ("PowerButtonTimestamp", new DateTime(2026, 12, 24, 16, 26, 50, DateTimeKind.Utc).ToFileTimeUtc().ToString())),
+            T(kp, 41, 1, ("BugcheckCode", "0"), ("PowerButtonTimestamp", "0"), ("LongPowerButtonPressDetected", "true")),
+            T(kp, 41, 1, ("BugcheckCode", "0"), ("PowerButtonTimestamp", "0"), ("SleepInProgress", "0")),
+            T("User32", 1074, 4, ("0", @"C:\Windows\servicing\TrustedInstaller.exe (MUSLIMGEMEINDE)"), ("4", "Neu starten"), ("6", "GEHEIM")),
+            T("User32", 1074, 4, ("0", @"C:\Windows\SystemApps\StartMenuExperienceHost.exe (MUSLIMGEMEINDE)"), ("4", "Herunterfahren")),
+            T(wu, 19, 4, ("updateTitle", "2026-12 Kumulatives Update (KB5099999)")),
+            T(wu, 19, 4, ("updateTitle", "Security Intelligence-Update KB2267602")),
+            T(wu, 20, 2, ("updateTitle", "2026-12 Update"), ("errorCode", "0x80073712")),
+            "", "--- echte Ereignisse dieses Rechners (72 h)", WinOlay.Ozet(72), "", Olay.Gpu());
+    }
 }

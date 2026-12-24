@@ -24,6 +24,7 @@ static class Native
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
     [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr r, IntPtr rgn, uint f);
@@ -185,6 +186,8 @@ static class Olay
         const string ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
             "Get-CimInstance Win32_VideoController | ForEach-Object { \"$($_.Name) | sürücü $($_.DriverVersion) | $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution) $($_.CurrentRefreshRate) Hz\" }; " +
             "Get-CimInstance -Namespace root/wmi WmiMonitorID -ErrorAction SilentlyContinue | ForEach-Object { \"Monitör: $(-join [char[]]($_.UserFriendlyName | Where-Object { $_ })) | bağlı: $($_.Active)\" }; " +
+            "$i=$(try { Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction Stop | Where-Object { $_.Temperature -gt 273 } | ForEach-Object { \"$($_.Temperature - 273) °C\" } } catch {}); \"Sıcaklık (anakart): $(if ($i) { $i -join ', ' } else { 'okunamıyor' })\"; " +
+            "\"İşlemci: $((Get-CimInstance Win32_Processor | Select-Object -First 1).Name) · Model: $((Get-CimInstance Win32_ComputerSystem).Model)\"; " +
             "$e = Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1)} -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -match '^(Display|nvlddmkm|amdkmdag|amdwddmg|igfx.*)$' -or ($_.Id -eq 41 -and $_.ProviderName -match 'Kernel-Power') }; " +
             "\"Ekran kartı hatası (24 saat): $(@($e).Count)\"; $e | Select-Object -First 10 | ForEach-Object { \"$($_.TimeCreated.ToString('s')) $($_.ProviderName) $($_.Id)\" }";
         try

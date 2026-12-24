@@ -65,6 +65,10 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $exe = "$PWD\yayin\NamazVakitleri.exe"
           Start-Process $exe -ArgumentList "--dump=out\dump_cs.txt" -Wait
+          Start-Process $exe -ArgumentList "--ci","--windows=out\windows.txt" -Wait
+          $w = Get-Content out\windows.txt -Encoding utf8
+          if ($w[0] -notmatch 'mavi ekran.*0x116' -or $w[1] -notmatch 'düğmesine basılarak.*17:26:50|düğmesine basılarak.*16:26:50' -or $w[2] -notmatch 'uzun basılarak' -or $w[3] -notmatch 'elektrik aniden' -or $w[4] -notmatch 'Windows güncellemesi' -or ($w -match 'GEHEIM')) { throw "Windows-Ereignis-Test nicht bestanden" }
+          Start-Process $exe -ArgumentList "--ci","--rapor=out\rapor.md" -Wait
           function Shot($name, $argsList) {
             $p = Start-Process -FilePath $exe -ArgumentList $argsList -PassThru
             Start-Sleep -Seconds 12

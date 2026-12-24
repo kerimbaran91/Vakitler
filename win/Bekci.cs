@@ -32,7 +32,7 @@ static class Bekci
     /// true = bewegt sich, false = steht, null = nicht beurteilbar
     static bool? Moving()
     {
-        if (!Ekran.Full || Kayit.Active || Native.FindCover() != null || Native.Foreground() is "yok" or "LockApp.exe") return null;
+        if (!Ekran.Full || Native.FindCover() != null || Native.Foreground() is "yok" or "LockApp.exe") return null;
         using var k = new Kamera();
         var a = k.Bild();
         if (a == null) return null;
@@ -50,7 +50,9 @@ static class Bekci
 
     static void Check()
     {
+        if (Kayit.Active) return; // während einer Aufnahme warten
         var m = Moving();
+        if (m == null && Kayit.Active) return;
         if (m == null)
         {
             if (!_unread) Rep.Log("Görüntü kontrolü: şu an bakılamıyor (tam ekran değil, önünde pencere var veya kilitli)");

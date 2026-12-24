@@ -45,7 +45,10 @@ static class Rep
             {
                 var f = new FileInfo(LogFile);
                 if (f.Exists && f.Length > 300 * 1024) File.Move(LogFile, Path.Combine(Prefs.Dir, "protokol_eski.txt"), true);
-                File.AppendAllText(LogFile, line + "\n");
+                // Sofort auf die Platte schreiben, damit bei Stromausfall die letzten Zeilen erhalten bleiben
+                using var fs = new FileStream(LogFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite, 4096, FileOptions.WriteThrough);
+                fs.Write(Encoding.UTF8.GetBytes(line + "\n"));
+                fs.Flush(true);
             }
             catch { }
         }
@@ -54,7 +57,7 @@ static class Rep
     static string Tail(int n)
     {
         lock (Lock)
-            try { return string.Join("\n", File.ReadAllLines(LogFile).TakeLast(n)); }
+            try { return string.Join("\n", File.ReadAllLines(LogFile).TakeLast(n).Select(l => l.Replace("\0", ""))); }
             catch { return string.Join("\n", Recent.TakeLast(n)); }
     }
 
@@ -191,6 +194,7 @@ static class Rep
             Prefs.Set("lastDaily", today);
             Prefs.Remove("st_starts", "st_errors", "st_crashes", "st_reboots", "st_offline", "st_events", "st_errlist", "st_updates", "st_donma");
             Olay.Reset();
+            Yuk.Reset();
             Prefs.Set("st_since", Iso(DateTime.Now));
             Log("Günlük rapor gönderildi");
         }
@@ -216,9 +220,10 @@ static class Rep
         s.Append($"| Bilgisayar yeniden başladı / kapandı | {G("st_reboots")} |\n| Çökme (bekçi yeniden başlattı) | {G("st_crashes")} |\n| Hata | {G("st_errors")} |\n");
         s.Append($"| İnternet yoktu | {(G("st_offline") == 0 ? "hiç" : $"yaklaşık {G("st_offline") * 10} dk")} |\n| Güncelleme | {(ups.Count == 0 ? "yok" : string.Join(", ", ups))} |\n");
         s.Append($"| Bellek (program) | {p.WorkingSet64 >> 20} MB (en fazla {p.PeakWorkingSet64 >> 20} MB) |\n| Vakit kaynağı | {Kaynak()} |\n| PC saati | {Clock.Report()} |\n");
-        s.Append($"| Ekran olayı | {G("st_events")} |\n| Çizim | {Olay.Report()} |\n| Ekran durdu (donma bekçisi) | {G("st_donma")} |\n{Info(true)}\n");
+        s.Append($"| Ekran olayı | {G("st_events")} |\n| Çizim | {Olay.Report()} |\n| İşlemci | {Yuk.Report()} |\n| Ekran durdu (donma bekçisi) | {G("st_donma")} |\n{Info(true)}\n");
         if (errs.Count > 0) s.Append("\n**Hatalar:**\n" + string.Concat(errs.Select(e => $"- `{e.Key}` ×{e.Value}\n")));
-        s.Append($"\n**Ekran kartı:**\n```\n{Olay.Gpu()}\n```\n");
+        s.Append($"\n**Windows olayları (son 24 saat):**\n```\n{WinOlay.Ozet(24)}\n```\n");
+        s.Append($"\n**Ekran kartı, sıcaklık:**\n```\n{Olay.Gpu()}\n```\n");
         s.Append($"\n<details><summary>Son 200 satır protokol</summary>\n\n```\n{Tail(200)}\n```\n</details>\n");
         return s.ToString();
     }
@@ -264,7 +269,7 @@ static class Rep
         using var p = Process.GetCurrentProcess();
         return $"| | |\n|---|---|\n| Sürüm | v{V} |\n| Aralıksız çalışma | {(int)up.TotalHours} sa {up.Minutes} dk |\n" +
             $"| Bugün başlatma / çökme / hata | {G("st_starts")} / {G("st_crashes")} / {G("st_errors")} |\n| Bellek (program) | {p.WorkingSet64 >> 20} MB |\n" +
-            $"| Vakit kaynağı | {Kaynak()} |\n| PC saati | {Clock.Report()} |\n| Ekran olayı | {G("st_events")} |\n| Çizim | {Olay.Report()} |\n" +
+            $"| Vakit kaynağı | {Kaynak()} |\n| PC saati | {Clock.Report()} |\n| Ekran olayı | {G("st_events")} |\n| Çizim | {Olay.Report()} |\n| İşlemci | {Yuk.Report()} |\n" +
             $"| Ekran durdu (donma bekçisi) | {G("st_donma")} |\n| Monitör (Windows'a göre) | {Olay.Monitor} |\n{Info(true)}\n\n" +
             $"<details><summary>Son {lines} satır protokol</summary>\n\n```\n{Tail(lines)}\n```\n</details>\n";
     }
@@ -326,6 +331,7 @@ static class Rep
         var n = "Windows";
         try { n = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName", n)?.ToString() ?? n; } catch { }
         var v = Environment.OSVersion.Version;
+        if (v.Build >= 22000) n = n.Replace("Windows 10", "Windows 11"); // Windows 11 nennt sich in der Registry weiter „10“
         return _os = $"\"{n}\" {v.Major}.{v.Minor} (Build {v.Build})";
     }
     static string Info(bool table) => table
@@ -410,8 +416,21 @@ static class Rep
 
     public static async Task Answer(int n, string text)
     {
-        await Comment(n, $"{text}\n\n{StatusTable(80)}");
+        await Comment(n, $"{text}\n\n**Windows olayları (son 24 saat):**\n```\n{WinOlay.Ozet(24)}\n```\n\n**Ekran kartı, sıcaklık:**\n```\n{Olay.Gpu()}\n```\n\n{StatusTable(80)}");
         try { await Api(HttpMethod.Patch, $"issues/{n}", new { state = "closed" }); } catch { }
+    }
+
+    /// Wichtige Windows-Ereignisse (Absturz, Abschalten, Update …), höchstens 6 pro Tag
+    public static async Task Windows(string title, string list, bool ozet)
+    {
+        if (!Enabled) return;
+        var d = Day(DateTime.Now);
+        var n = Prefs.Str("wn_day") == d ? Prefs.Int("wn_n") : 0;
+        if (n >= 6) return;
+        Prefs.Set("wn_day", d);
+        Prefs.Set("wn_n", n + 1);
+        var t = title.Length > 110 ? title[..110] + "…" : title;
+        await Issue($"🪟 Windows: {t} (v{V})", $"{(ozet ? "Windows kayıtlarından okunan son 3 gün:" : "Windows önemli bir olay yazdı:")}\n\n```\n{list}\n```\n\n**Ekran kartı, sıcaklık:**\n```\n{Olay.Gpu()}\n```\n\n{StatusTable(60)}");
     }
 
     /// Bericht der Donma-Bekçisi (höchstens 4 pro Tag)
