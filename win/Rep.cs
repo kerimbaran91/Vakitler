@@ -510,6 +510,12 @@ static class Rep
                 r = await Api(HttpMethod.Put, $"contents/{path}", body, 120);
                 try { await Temizle(t); } catch (Exception e) { Log($"Eski videolar silinemedi: {e.Message}"); }
             }
+            if (r.code is 422 or 409)
+            {
+                // Datei mit diesem Namen gibt es schon (oder gleichzeitiger Upload): mit Sekunden im Namen erneut
+                path = path.Replace(".avi", $"_{DateTime.Now:HHmmss}.avi");
+                r = await Api(HttpMethod.Put, $"contents/{path}", new { body.message, body.content, body.branch }, 120);
+            }
             up = r.code == 201 ? $"video: `{path}` ({branch})" : $"video gönderilemedi ({r.code})";
         }
         catch (Exception e) { up = $"video gönderilemedi ({e.Message})"; }

@@ -117,6 +117,7 @@ static class WinOlay
                 };
             case "Display": return K($"Ekran kartı sürücüsü {(id == 4101 ? "durdu ve kendini toparladı" : $"uyarısı {id}")}: {G("0")}", true);
             case "disk": case "Ntfs": case "Microsoft-Windows-Ntfs": case "storahci": case "stornvme": case "volmgr":
+                if (prov == "volmgr" && id == 46) return null; // nur „kein Speicherabbild möglich“, harmlos
                 return level is 1 or 2 or 3 ? K($"Disk {(level <= 2 ? "HATASI" : "uyarısı")}: {prov} {id}", level <= 2) : null;
             case "Microsoft-Windows-WHEA-Logger":
                 return level is 1 or 2 or 3 ? K($"Donanım {(level <= 2 ? "HATASI" : "uyarısı")} (WHEA {id})", level <= 2) : null;
