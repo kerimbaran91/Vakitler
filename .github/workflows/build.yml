@@ -2,7 +2,7 @@ name: Windows derle
 
 on:
   push:
-    branches: [main]
+    branches: [flutter]
     paths-ignore: ['assets/diyanet/**', 'assets/diyanet_vakitler.json', 'CLAUDE.md']
   workflow_dispatch:
     inputs:
@@ -326,10 +326,10 @@ jobs:
           git init -q
           git config user.name "Vakitler"
           git config user.email "noreply@users.noreply.github.com"
-          git checkout -q -b build-windows
+          git checkout -q -b geri
           git add -A
           git commit -q -m "Windows build ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-windows
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" geri
 
       - name: Sürüm yayınla (otomatik güncelleme)
         if: success() && (inputs.release || contains(github.event.head_commit.message, '[release]'))
