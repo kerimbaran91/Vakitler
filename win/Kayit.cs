@@ -138,7 +138,7 @@ static class Kayit
                 var up = await Rep.Upload(path, $"kayit/{name}");
                 await Rep.Answer(request, $"{text}\n\n{frames} kare, en uzun ara {gap} ms\n\n{up}");
             }
-            else await Rep.Recording(path, name, vakit, text, !text.StartsWith("temiz"), _force);
+            else _ = Rep.Recording(path, name, vakit, text, !text.StartsWith("temiz"), _force);
         }
         catch (Exception e)
         {

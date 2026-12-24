@@ -161,18 +161,19 @@ jobs:
               if ($new -match 'Kayıt bitti|Kayıt yapılamadı') { break }
               Start-Sleep -Milliseconds 200
             }
-            if ($extra) { Start-Sleep -Seconds 15 }
+            if ($extra) { Start-Sleep -Seconds 30 }
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
             $name = if ($flash) { "kayit_titreme" } else { "kayit_temiz" }
             Get-ChildItem "$kd\kayit\*.avi" -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_ "out\$name.avi" }
-            $res = (@(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0 | Where-Object { $_ -match 'Kayıt' }) -join "`n"
+            $res = (@(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0 | Where-Object { $_ -match 'Kayıt|video' }) -join "`n"
             "== $name`n$res" | Out-File -Append -Encoding utf8 out\shots.txt
             return $res
           }
           $extra = @(); if ("$env:MSG".Contains("[reporttest]")) { $extra = @("--kayit-gonder") }
           $r1 = KayitTest $false $extra
           $r2 = KayitTest $true @()
+          if ($extra -and $r1 -cnotmatch 'Kayıt: video: `kayit/test-') { throw "Video wurde nicht hochgeladen: $r1" }
           if ($r1 -cnotmatch 'temiz, titreme') { throw "Kayıt testi (temiz) nicht bestanden: $r1" }
           if ($r2 -cnotmatch 'TİTREME: ') { throw "Kayıt testi (titreme) nicht bestanden: $r2" }
           # Kayıt isteği testi: offener Eintrag "🎬 Kayıt iste: TEST" im Protokoll-Repo muss beantwortet werden

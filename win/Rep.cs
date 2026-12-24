@@ -345,9 +345,9 @@ static class Rep
         return ((int)r.StatusCode, await r.Content.ReadAsStringAsync(cts.Token), r.Headers.Date?.UtcDateTime);
     }
 
-    static async Task<int> Issue(string title, string body)
+    static async Task<int> Issue(string title, string body, bool test = false)
     {
-        if (!Enabled) return 0;
+        if (!Enabled && !test) return 0;
         try
         {
             var r = await Api(HttpMethod.Post, "issues", new { title, body });
@@ -427,37 +427,90 @@ static class Rep
 
     // ---------------- Aufnahmen ----------------
 
-    /// Auffällige immer (max. 2 pro Tag), unauffällige nur zur İkindi-Zeit und nur bis 31.12.2026.
+    /// Alle fünf Gebetszeiten (Güneş nur bei Auffälligkeit). Saubere kommen als Kommentar in den Monats-Eintrag,
+    /// auffällige zusätzlich als eigener Eintrag (max. 2 pro Tag). Ohne Internet wird es später erneut versucht.
     public static async Task Recording(string file, string name, string vakit, string text, bool suspicious, bool force)
     {
-        if (Gizli.Token.Length == 0 || _ci && !force) return;
-        var day = Day(DateTime.Now);
-        if (!force)
+        try
         {
-            if (suspicious)
+            if (Gizli.Token.Length == 0 || _ci && !force) return;
+            if (vakit == "gunes" && !suspicious && !force) return;
+            var data = await File.ReadAllBytesAsync(file);
+            string up = null;
+            foreach (var wait in new[] { 0, 1, 5, 15, 60 })
+            {
+                if (wait > 0) await Task.Delay(TimeSpan.FromMinutes(force ? wait / 60.0 : wait));
+                up = await Upload(data, $"kayit/{(force ? "test-" : "")}{name}");
+                if (up.StartsWith("video: ")) break;
+            }
+            var b = Prayer.NowBerlin;
+            var day = Day(b);
+            var tr = L.Tr[Math.Max(0, Array.IndexOf(Prayer.Keys, vakit))];
+            if (suspicious && !force)
             {
                 var n = Prefs.Str("rec_day") == day ? Prefs.Int("rec_n") : 0;
-                if (n >= 2) return;
-                Prefs.Set("rec_day", day);
-                Prefs.Set("rec_n", n + 1);
+                if (n < 2)
+                {
+                    Prefs.Set("rec_day", day);
+                    Prefs.Set("rec_n", n + 1);
+                    await Issue($"🎥 {(text.StartsWith("RESİM") ? "RESİM DURMUŞ" : "TİTREME")}: {vakit} kaydı {day} (v{V})", $"{text}\n\n{up}\n\n{StatusTable(80)}");
+                }
             }
-            else if (vakit != "ikindi" || DateTime.Now > new DateTime(2027, 1, 1)) return;
+            // Sammel-Eintrag des Monats
+            var key = force ? "vid_test" : $"vid_{b:yyyy-MM}";
+            var title = $"🎥 Vakit videoları – {(force ? "TEST" : $"{L.Months[b.Month - 1]} {b.Year}")}";
+            var num = Prefs.Int(key);
+            if (num == 0) num = await FindIssue(title);
+            if (num == 0) num = await Issue(title, "Her vakit geçişinin 10 saniyelik ekran kaydı burada yorum olarak toplanır. Videolar yaklaşık 2–3 hafta saklanır.", force);
+            if (num == 0) return;
+            Prefs.Set(key, num);
+            await Comment(num, $"{(suspicious ? "⚠️" : "✅")} **{tr}** · {name[..10]} {name[11..16].Replace('-', ':')} · v{V}\n\n{text}\n\n{up}");
         }
-        var up = await Upload(file, $"kayit/{(force ? "test-" : "")}{name}");
-        if (force) return;
-        await Issue($"🎥 {(!suspicious ? "Temiz" : text.StartsWith("RESİM") ? "RESİM DURMUŞ" : "TİTREME")}: {vakit} kaydı {day} (v{V})", $"{text}\n\n{up}\n\n{StatusTable(80)}");
+        catch (Exception e) { Log($"Kayıt gönderilemedi: {e.Message}"); }
     }
 
-    public static async Task<string> Upload(string file, string path)
+    public static async Task<string> Upload(string file, string path) => await Upload(await File.ReadAllBytesAsync(file), path);
+
+    // Videos liegen in Wochen-Zweigen (video-JJJJ-AA-GG = Montag), damit alte Wochen vollständig gelöscht werden können.
+    const string Kok = "6b89cddc2ff6b1e78fb20bdf7378c21291af8b4c"; // erster, fast leerer Stand des Protokoll-Repos
+
+    static async Task<string> Upload(byte[] data, string path)
     {
         string up;
         try
         {
-            var r = await Api(HttpMethod.Put, $"contents/{path}", new { message = $"Kayıt {path}", content = Convert.ToBase64String(File.ReadAllBytes(file)) }, 120);
-            up = r.code == 201 ? $"video: `{path}`" : $"video gönderilemedi ({r.code})";
+            var t = Prayer.NowBerlin.Date;
+            var branch = $"video-{t.AddDays(-(((int)t.DayOfWeek + 6) % 7)):yyyy-MM-dd}";
+            var body = new { message = $"Kayıt {path}", content = Convert.ToBase64String(data), branch };
+            var r = await Api(HttpMethod.Put, $"contents/{path}", body, 120);
+            if (r.code == 404)
+            {
+                // Neue Woche: Zweig anlegen und alte Wochen aufräumen
+                var c = await Api(HttpMethod.Post, "git/refs", new { @ref = $"refs/heads/{branch}", sha = Kok });
+                if (c.code != 201) Log($"Video dalı açılamadı: {c.code}");
+                r = await Api(HttpMethod.Put, $"contents/{path}", body, 120);
+                try { await Temizle(t); } catch (Exception e) { Log($"Eski videolar silinemedi: {e.Message}"); }
+            }
+            up = r.code == 201 ? $"video: `{path}` ({branch})" : $"video gönderilemedi ({r.code})";
         }
         catch (Exception e) { up = $"video gönderilemedi ({e.Message})"; }
         Log($"Kayıt: {up}");
         return up;
+    }
+
+    /// Wochen-Zweige löschen, deren Montag mehr als 21 Tage zurückliegt. Rührt nur Zweige „video-JJJJ-AA-GG“ an.
+    static async Task Temizle(DateTime today)
+    {
+        var r = await Api(HttpMethod.Get, "git/matching-refs/heads/video-");
+        if (r.code != 200) return;
+        foreach (var x in JsonDocument.Parse(r.body).RootElement.EnumerateArray())
+        {
+            var n = x.GetProperty("ref").GetString();
+            var m = System.Text.RegularExpressions.Regex.Match(n, @"^refs/heads/(video-(\d{4}-\d{2}-\d{2}))$");
+            if (!m.Success || !DateTime.TryParseExact(m.Groups[2].Value, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var d)) continue;
+            if ((today - d).TotalDays <= 21) continue;
+            var k = await Api(HttpMethod.Delete, $"git/refs/heads/{m.Groups[1].Value}");
+            Log($"Eski videolar silindi: {m.Groups[1].Value} ({k.code})");
+        }
     }
 }
