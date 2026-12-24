@@ -69,6 +69,7 @@ static class Program
         Updater.Start();
         Yuk.Start();
         WinOlay.Start();
+        Aygit.Start();
         new Thread(() => { while (true) { show.WaitOne(); app.Dispatcher.BeginInvoke(() => win.SetFull(true)); } }) { IsBackground = true }.Start();
         if (!args.Contains("--ci")) _ = Task.Run(async () => { await Task.Delay(45000); Autostart.EnsureWatchdog(); });
         app.Run();
@@ -139,6 +140,16 @@ static class Bellek
 /// Prüfausgabe beim Bauen: nachgestellte Ereignisse und die echten des Testrechners
 static class WinTest
 {
+    static string AygitTest()
+    {
+        var l = Aygit.Liste();
+        var a = new System.Collections.Generic.Dictionary<string, string>(l);
+        var k = l.First();
+        a.Remove(k.Key);
+        a["TEST"] = "Deneme [klavye]";
+        return $"--- Aygıtlar: {l.Count}\n{string.Join("\n", Aygit.Fark(a, l))}\n{string.Join("\n", l.Values.OrderBy(x => x).Take(60))}";
+    }
+
     public static string Run()
     {
         static string T(string p, int id, int lv, params (string, string)[] d)
@@ -159,6 +170,6 @@ static class WinTest
             T(wu, 19, 4, ("updateTitle", "2026-12 Kumulatives Update (KB5099999)")),
             T(wu, 19, 4, ("updateTitle", "Security Intelligence-Update KB2267602")),
             T(wu, 20, 2, ("updateTitle", "2026-12 Update"), ("errorCode", "0x80073712")),
-            "", "--- echte Ereignisse dieses Rechners (72 h)", WinOlay.Ozet(72), "", Olay.Gpu());
+            "", "--- echte Ereignisse dieses Rechners (72 h)", WinOlay.Ozet(72), "", Olay.Gpu(), "", AygitTest());
     }
 }

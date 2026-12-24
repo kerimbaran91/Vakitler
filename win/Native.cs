@@ -162,7 +162,7 @@ static class Olay
         {
             case 0x007E: Rep.Event($"Windows Ekran ayari degisti: {l.ToInt64() & 0xFFFF}x{l.ToInt64() >> 16 & 0xFFFF}"); break;
             case 0x031E: Rep.Event("Windows DWM yeniden basladi"); break;
-            case 0x0219: if (w.ToInt64() == 7) Rep.Log("Windows Aygit takildi veya cikarildi"); break;
+            case 0x0219: if (w.ToInt64() == 7) Aygit.Degisti(); break;
             case 0x02B1: Rep.Log($"Windows Oturum olayi {w}"); break;
             case 0x0218:
                 if (w.ToInt64() == 0x8013 && l != IntPtr.Zero)
