@@ -1,8 +1,5 @@
-.dart_tool/
-build/
-windows/
-.packages
-pubspec.lock
+bin/
+obj/
+yayin/
+out/
 __pycache__/
-win/bin/
-win/obj/
