@@ -192,6 +192,23 @@ jobs:
             "== kayit_istegi`n$res" | Out-File -Append -Encoding utf8 out\shots.txt
             if (@($new -match 'isteği alındı').Count -ne 1 -or $res -notmatch 'Kayıt: video: ') { throw "Kayıt isteği testi nicht bestanden: $res" }
           }
+          # Uzaktan yeniden açma testi: offener Eintrag "🔄 Yeniden aç: TEST"
+          if ("$env:MSG".Contains("[yenidentest]")) {
+            $n0 = @(Get-Content "$kd\protokol.txt" -Encoding utf8).Count
+            $p = Start-Process -FilePath $exe -ArgumentList "--ci","--istek-test","--bekci-hizli","--test-saat=10:00" -PassThru
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $new = @()
+            while ($sw.Elapsed.TotalSeconds -lt 90) {
+              $new = @(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0
+              if (($new -match '--yeniden') -and ($new[-3..-1] -match 'hareketli')) { break }
+              Start-Sleep -Seconds 1
+            }
+            Start-Sleep -Seconds 8
+            $n = @(Get-Process NamazVakitleri -ErrorAction SilentlyContinue).Count
+            Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            "== uzaktan_yeniden_acma (Prozesse: $n)`n$($new -join "`n")" | Out-File -Append -Encoding utf8 out\shots.txt
+            if ($n -ne 1 -or -not ($new -match 'Yeniden açma isteği alındı') -or -not ($new -match '--yeniden')) { throw "Uzaktan yeniden açma testi nicht bestanden" }
+          }
           # Saat testi: PC-Uhr 7 Minuten vorstellen – der Bildschirm muss trotzdem die echte Zeit zeigen
           Set-Date -Adjust ([TimeSpan]::FromMinutes(7)) | Out-Null
           $p = Start-Process -FilePath $exe -ArgumentList "--ci" -PassThru
@@ -280,7 +297,7 @@ jobs:
             $q = @(Get-Process NamazVakitleri -ErrorAction SilentlyContinue)
             "== donma $flag ($sec s, alter Prozess beendet: $($p.HasExited), laufende: $($q.Count))`n$($new -join "`n")" | Out-File -Append -Encoding utf8 out\shots.txt
             Foto "donma$flag"
-            $ok = ($new -match 'GÖRÜNTÜ DURDU').Count -eq 1 -and ($new -match 'Yeniden açma düzeltti').Count -eq 1 -and $p.HasExited -and $q.Count -eq 1
+            $ok = @($new -cmatch 'GÖRÜNTÜ DURDU').Count -eq 1 -and @($new -cmatch 'Yeniden açma düzeltti ').Count -eq 1 -and $p.HasExited -and $q.Count -eq 1
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
             if (-not $ok) { throw "Donma testi nicht bestanden: $flag" }
