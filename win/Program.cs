@@ -1,0 +1,108 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace Vakit;
+
+static class Program
+{
+    static Mutex _mutex;
+    static string[] _args;
+    static int _closing;
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        _args = args;
+        if (args.FirstOrDefault(a => a.StartsWith("--dump=")) is { } dp) { Diyanet.Load(); Daily.Load(); Dump.Write(dp[7..]); return 0; }
+
+        var show = new EventWaitHandle(false, EventResetMode.AutoReset, "NamazVakitleri_Goster");
+        var first = false;
+        // Nach einem Neustart kurz warten, bis das alte Programm ganz beendet ist
+        for (var i = 0; i < (args.Contains("--yeniden") ? 100 : 1); i++)
+        {
+            _mutex = new Mutex(true, "NamazVakitleri_SingleInstance", out first);
+            if (first) break;
+            _mutex.Dispose();
+            Thread.Sleep(200);
+        }
+        if (!first)
+        {
+            // Bekçi görevi: Programm läuft schon -> nichts tun; sonst das vorhandene Fenster zeigen
+            if (!args.Contains("--watchdog")) show.Set();
+            return 0;
+        }
+
+        // Alles mit dem Prozessor zeichnen: unabhängig von Grafikkarten- und Treiberfehlern
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        Prefs.Init();
+        Rep.Init(args);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Rep.Error(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) => { e.SetObserved(); Rep.Log($"Arka plan hatası: {e.Exception.InnerException?.Message}"); };
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.DispatcherUnhandledException += (_, e) => { e.Handled = true; Rep.Error(e.Exception); };
+
+        Ramazan.SetTest(args.Contains("--test-ramazan"), args.Contains("--test-bayram"));
+        TestTime(args);
+        Diyanet.Load();
+        Daily.Load();
+        if (args.FirstOrDefault(a => a.StartsWith("--render=")) is { } rp) { Ekran.RenderFile(rp[9..]); return 0; }
+        // Bildschirm und PC wach halten, solange das Programm läuft
+        Native.SetThreadExecutionState(0x80000000 | 1 | 2);
+        Autostart.Init();
+        var win = new Ekran(args);
+        win.Show();
+        Safe(Tray.Init);
+        Olay.Start();
+        Kayit.Start(args);
+        Bekci.Start(args);
+        Clock.Start();
+        Updater.Start();
+        new Thread(() => { while (true) { show.WaitOne(); app.Dispatcher.BeginInvoke(() => win.SetFull(true)); } }) { IsBackground = true }.Start();
+        if (!args.Contains("--ci")) _ = Task.Run(async () => { await Task.Delay(45000); Autostart.EnsureWatchdog(); });
+        app.Run();
+        return 0;
+    }
+
+    static void Safe(Action a) { try { a(); } catch (Exception e) { Rep.Error(e); } }
+
+    /// Test: --test-tarih=2027-02-08 und/oder --test-saat=13:00
+    static void TestTime(string[] args)
+    {
+        var td = args.FirstOrDefault(a => a.StartsWith("--test-tarih="))?[13..];
+        var ts = args.FirstOrDefault(a => a.StartsWith("--test-saat="))?[12..];
+        if (td == null && ts == null) return;
+        var b = Prayer.NowBerlin;
+        var d = td == null ? b.Date : DateTime.ParseExact(td, "yyyy-MM-dd", null);
+        var t = ts == null ? new TimeSpan(b.Hour, b.Minute, 0) : TimeSpan.Parse(ts);
+        Prayer.Offset = Prayer.ToUtc(d + t) - Prayer.NowUtc;
+    }
+
+    /// Sauber beenden. Klappt auch, wenn die Anzeige hängt.
+    public static void Quit(string why)
+    {
+        if (Interlocked.Exchange(ref _closing, 1) == 1) return;
+        Rep.CleanExit(why);
+        try { Application.Current?.Dispatcher.InvokeAsync(Tray.Remove).Task.Wait(1500); } catch { }
+        Environment.Exit(0);
+    }
+
+    /// Programm neu öffnen (Donma-Bekçisi oder Anfrage). Das neue wartet, bis dieses beendet ist.
+    public static void Restart(string why)
+    {
+        try
+        {
+            var i = new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false };
+            foreach (var a in _args.Where(a => a is "--ci" or "--nofull" or "--bekci-hizli" or "--istek-test" || a.StartsWith("--test-saat="))) i.ArgumentList.Add(a);
+            i.ArgumentList.Add("--yeniden");
+            Process.Start(i);
+        }
+        catch (Exception e) { Rep.Log($"Yeniden açılamadı: {e.Message}"); return; }
+        Quit($"Yeniden açılıyor: {why}");
+    }
+}

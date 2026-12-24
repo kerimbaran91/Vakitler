@@ -4,3 +4,5 @@ windows/
 .packages
 pubspec.lock
 __pycache__/
+win/bin/
+win/obj/
