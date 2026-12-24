@@ -24,6 +24,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -309,8 +310,9 @@ jobs:
           $app = "$env:LOCALAPPDATA\Programs\NamazVakitleri"
           # Geçiş testi: erst das alte Flutter-Programm installieren und starten, dann so aktualisieren wie sein Updater
           Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v1.5.12/NamazVakitleri_v1.5.12.exe" -OutFile alt.exe
-          Start-Process -FilePath .\alt.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
-          Start-Sleep -Seconds 3
+          $ap = Start-Process -FilePath .\alt.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          if (-not $ap.WaitForExit(120000)) { throw "altes Programm ließ sich nicht installieren" }
+          Start-Sleep -Seconds 4
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 1
           Remove-Item "$kd\ayarlar.json*" -ErrorAction SilentlyContinue
