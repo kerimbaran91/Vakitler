@@ -30,9 +30,10 @@ jobs:
           "Auflösung: $([R]::Set(1920,1080))" | Tee-Object out\uzun.txt
           $exe = "$PWD\yayin\NamazVakitleri.exe"
           function Foto($n) { $b = [System.Drawing.Rectangle]::new(0,0,[System.Windows.Forms.SystemInformation]::PrimaryMonitorSize.Width,[System.Windows.Forms.SystemInformation]::PrimaryMonitorSize.Height); $m = New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0,0,0,0,$b.Size); $m.Save("$PWD\out\$n.png"); $g.Dispose(); $m.Dispose() }
-          # erst 5 Min. Ramazan (viel Bewegung), dann 45 Min. normal, startet kurz vor İkindi
-          foreach ($t in @(@("ramazan",5,"--test-ramazan"),@("normal",45,"--nofoo"))) {
-            $p = Start-Process $exe -ArgumentList "--ci","--test-tarih=2026-12-24","--test-saat=14:02",$t[2] -PassThru
+          # Zeitraffer (18 Stunden in 18 Min.), dann normal
+          Start-Process $exe -ArgumentList "--ci","--rapor=out\rapor.md" -Wait
+          foreach ($t in @(@("hizli",18,"--hiz=60"),@("normal",15,"--nofoo"))) {
+            $p = Start-Process $exe -ArgumentList "--ci","--test-tarih=2026-12-24","--test-saat=14:02","--bellek",$t[2] -PassThru
             Start-Sleep 15; Foto "uzun_$($t[0])_bas"
             for ($i=1; $i -le $t[1]; $i++) {
               $c0=$p.TotalProcessorTime.TotalSeconds; Start-Sleep 60; $p.Refresh()

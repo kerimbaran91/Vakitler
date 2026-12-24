@@ -164,7 +164,10 @@ static class Prayer
     public static TimeSpan Offset = TimeSpan.Zero;
     /// Korrektur der PC-Uhr nach GitHub-Zeit
     public static TimeSpan Net = TimeSpan.Zero;
-    public static DateTime NowUtc => DateTime.UtcNow + Offset + Net;
+    /// Nur für den Dauertest: Zeitraffer (--hiz=60 → eine Stunde pro Minute)
+    public static double Speed = 1;
+    static readonly System.Diagnostics.Stopwatch Run = System.Diagnostics.Stopwatch.StartNew();
+    public static DateTime NowUtc => DateTime.UtcNow + Offset + Net + (Speed == 1 ? TimeSpan.Zero : Run.Elapsed * (Speed - 1));
     public static DateTime NowBerlin => ToBerlin(NowUtc);
 
     public static string Hm(DateTime utc) => ToBerlin(utc).ToString("HH:mm", CultureInfo.InvariantCulture);

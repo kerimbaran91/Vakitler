@@ -49,8 +49,10 @@ static class Program
 
         Ramazan.SetTest(args.Contains("--test-ramazan"), args.Contains("--test-bayram"));
         TestTime(args);
+        if (args.FirstOrDefault(a => a.StartsWith("--hiz=")) is { } hz) Prayer.Speed = double.Parse(hz[6..]);
         Diyanet.Load();
         Daily.Load();
+        if (args.FirstOrDefault(a => a.StartsWith("--rapor=")) is { } rf) { System.IO.File.WriteAllText(rf[8..], Rep.DailyBody("2026-12-24", Prayer.NowBerlin)); return 0; }
         if (args.FirstOrDefault(a => a.StartsWith("--render=")) is { } rp) { Ekran.RenderFile(rp[9..]); return 0; }
         // Bildschirm und PC wach halten, solange das Programm läuft
         Native.SetThreadExecutionState(0x80000000 | 1 | 2);
@@ -62,6 +64,7 @@ static class Program
         Kayit.Start(args);
         Bekci.Start(args);
         Clock.Start();
+        Bellek.Start(args.Contains("--bellek"));
         Updater.Start();
         new Thread(() => { while (true) { show.WaitOne(); app.Dispatcher.BeginInvoke(() => win.SetFull(true)); } }) { IsBackground = true }.Start();
         if (!args.Contains("--ci")) _ = Task.Run(async () => { await Task.Delay(45000); Autostart.EnsureWatchdog(); });
@@ -111,4 +114,20 @@ static class Program
         catch (Exception e) { Rep.Log($"Yeniden açılamadı: {e.Message}"); return; }
         Quit($"Yeniden açılıyor: {why}");
     }
+}
+
+/// Hält den Speicher im Dauerbetrieb klein (Bilder und Texte aus dem Zeichnen wirklich freigeben)
+static class Bellek
+{
+    static System.Threading.Timer _t;
+    public static void Start(bool log) => _t = new System.Threading.Timer(_ =>
+    {
+        var vorher = GC.GetTotalMemory(false) >> 20;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        if (!log) return;
+        using var p = Process.GetCurrentProcess();
+        Rep.Log($"Bellek: yönetilen {vorher} → {GC.GetTotalMemory(false) / 1048576.0:0.0} MB, özel {p.PrivateMemorySize64 >> 20} MB, çalışma {p.WorkingSet64 >> 20} MB, handle {p.HandleCount}");
+    }, null, 60000, log ? 60000 : 600000);
 }

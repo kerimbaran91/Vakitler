@@ -198,7 +198,7 @@ static class Rep
         finally { _sending = 0; }
     }
 
-    static async Task<bool> SendDaily(string today, DateTime b)
+    public static string DailyBody(string today, DateTime b)
     {
         static int G(string k) => Prefs.Int(k);
         var errs = Prefs.Map("st_errlist");
@@ -220,6 +220,12 @@ static class Rep
         if (errs.Count > 0) s.Append("\n**Hatalar:**\n" + string.Concat(errs.Select(e => $"- `{e.Key}` ×{e.Value}\n")));
         s.Append($"\n**Ekran kartı:**\n```\n{Olay.Gpu()}\n```\n");
         s.Append($"\n<details><summary>Son 200 satır protokol</summary>\n\n```\n{Tail(200)}\n```\n</details>\n");
+        return s.ToString();
+    }
+
+    static async Task<bool> SendDaily(string today, DateTime b)
+    {
+        var body = DailyBody(today, b);
         var key = $"issue_{b.Year}-{b.Month}";
         var mon = $"{L.Months[b.Month - 1]} {b.Year}";
         var title = $"📋 Günlük raporlar – {mon}";
@@ -228,7 +234,7 @@ static class Rep
         if (num == 0) num = await Issue(title, $"Bu kayıtta {mon} ayının günlük raporları yorum olarak toplanır.");
         if (num == 0) return false;
         Prefs.Set(key, num);
-        return await Comment(num, s.ToString());
+        return await Comment(num, body);
     }
 
     static string Kaynak()

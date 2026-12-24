@@ -23,14 +23,14 @@ jobs:
       - name: Değiştiyse kaydet ve sürümü yükselt
         if: steps.dl.outputs.changed == 'true'
         run: |
-          v=$(sed -n "s/.*appVersion = '\([^']*\)'.*/\1/p" lib/version.dart)
+          v=$(sed -n 's/.*AppVersion = "\([^"]*\)".*/\1/p' win/Version.cs)
           IFS=. read -r a b c <<< "$v"
           c=$(( ${c:-0} + 1 ))
           nv="$a.$b.$c"
-          sed -i "s/appVersion = '$v'/appVersion = '$nv'/" lib/version.dart
+          sed -i "s/AppVersion = \"$v\"/AppVersion = \"$nv\"/" win/Version.cs
           git config user.name "Vakitler"
           git config user.email "noreply@users.noreply.github.com"
-          git add assets/diyanet assets/diyanet_vakitler.json lib/version.dart
+          git add assets/diyanet assets/diyanet_vakitler.json win/Version.cs
           git commit -m "Diyanet tablosu güncellendi → v$nv [release]"
           git push
 
