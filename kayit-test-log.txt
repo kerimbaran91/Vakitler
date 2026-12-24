@@ -1,0 +1,9 @@
+
+::group::✅ Passing tests
+✅ ruhiges Bild ist sauber
+✅ bleibender Wechsel zaehlt nicht
+✅ kurzes Aufblitzen der Taskleiste wird gefunden
+✅ kurz schwarz wird gefunden
+::endgroup::
+
+🎉 4 tests passed.

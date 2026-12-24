@@ -1,0 +1,92 @@
+
+::group::❌ Bildschirm (failed)
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 21 pixels on the bottom.
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#34b37 DISPOSED OVERFLOWING:
+  creator: MultiChildRenderObjectElement#d62f9(DEFUNCT) ← MultiChildRenderObjectElement#63f1c(DEFUNCT)
+    ← SingleChildRenderObjectElement#eec80(DEFUNCT) ← MultiChildRenderObjectElement#db99d(DEFUNCT) ←
+    SingleChildRenderObjectElement#57932(DEFUNCT) ← ParentDataElement<StackParentData>#cd051(DEFUNCT)
+    ← MultiChildRenderObjectElement#f3f4d(DEFUNCT) ← SingleChildRenderObjectElement#61a37(DEFUNCT) ←
+    SingleChildRenderObjectElement#2a7de(DEFUNCT) ← ParentDataElement<StackParentData>#025a6(DEFUNCT)
+    ← MultiChildRenderObjectElement#53218(DEFUNCT) ← StatelessElement#8b6ef(DEFUNCT) ← ⋯
+  parentData: offset=Offset(1471.4, 0.0); flex=null; fit=null (can use size)
+  constraints: BoxConstraints(0.0<=w<=Infinity, 0.0<=h<=150.0)
+  size: Size(308.6, 150.0)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: end
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5067:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5081:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5192:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4292:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4211:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4190:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1301:31)
+#7      DiagnosticableNode.getProperties (package:flutter/src/foundation/diagnostics.dart:2938:68)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1267:63)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1134:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1031:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:1729:28)
+<asynchronous suspension>
+(elided 6 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5067:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5081:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5192:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4292:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4211:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4190:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1301:31)
+#7      DiagnosticableNode.emptyBodyDescription (package:flutter/src/foundation/diagnostics.dart:2934:45)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1304:14)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1134:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1031:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:1729:28)
+<asynchronous suspension>
+(elided 6 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+Test failed. See exception logs above.
+The test description was: Bildschirm
+
+::endgroup::
+
+::error::0 tests passed, 1 failed.

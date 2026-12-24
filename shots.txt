@@ -1,0 +1,24 @@
+ekran alive: True
+ramazan alive: True
+bayram alive: True
+ramazan_gunduz alive: True
+t1_2027-02-07_aksam alive: True
+t2_2027-02-08_ogle alive: True
+t3_2027-03-09_bayram alive: True
+t4_2027-03-12_normal alive: True
+t5_2026-07-16_yaz alive: True
+Flacker-Test: 330 Bilder, auffällig: 0 -> 
+Flacker-Test Vakitwechsel: 447 Bilder, auffällig: 0 -> 
+== kayit_temiz
+2026-12-24T08:48:57 Kayıt başladı: ikindi (öncesinde en uzun çizim: 175 ms)
+2026-12-24T08:49:07 Kayıt sırasında en uzun çizim: 181 ms
+2026-12-24T08:49:11 Kayıt bitti: ikindi – temiz, titreme görülmedi (150 kare, en uzun ara 95 ms)
+Aufblitzen wirklich auf dem Bildschirm: 8 Messungen
+== kayit_titreme
+2026-12-24T08:50:08 Kayıt başladı: ikindi (öncesinde en uzun çizim: 261 ms)
+2026-12-24T08:50:18 Kayıt sırasında en uzun çizim: 165 ms
+2026-12-24T08:50:23 Kayıt bitti: ikindi – TİTREME: 2.3. saniyede 307 ms, ekranın %40'i (150 kare, en uzun ara 109 ms)
+saat_test: PC-Uhr zeigte 08:57:41 (7 Min. vor), echte Zeit 08:50:41
+Vordergrund-Test NEU: Messungen=36561580 vorne-verloren=0 unten-verdeckt=0
+Verdeckt-Test: verdeckt=True zurueck nach=6.5 s, fremdes Fenster lebt=True
+Kurulum çıkış kodu: 0
