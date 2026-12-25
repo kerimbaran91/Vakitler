@@ -38,6 +38,7 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 - `🎬 Kayıt iste: MUSLIMGEMEINDE` (genau dieser Titel, neuer Eintrag): Programm sieht jede Minute nach, nimmt 10 s auf, lädt `kayit/…_istek.avi` hoch (Zweig steht in der Antwort), antwortet als Kommentar und schließt den Eintrag. Gilt 60 Min.; nicht in den 3 Min. vor einem Vakit. Build-Test: Eintrag `🎬 Kayıt iste: TEST` anlegen, Commit-Text `[istektest]`.
 - `🔄 Yeniden aç: MUSLIMGEMEINDE` (genau dieser Titel): Programm öffnet sich innerhalb ca. 1 Min. neu und antwortet im Eintrag.
 - `🧊`: Donma-Bekçisi – Bild stand still (jede Minute geprüft): zuerst neu zeichnen, dann Neustart (höchstens alle 30 Min.; hilft er nicht, kein weiterer, bis sich das Bild wieder bewegt).
+- **Handy-Nachricht an Kerim:** Workflow `bildirim.yml` im Protokoll-Repo (seit 25.12.2026, ohne Änderung am Programm). Neue Einträge von MUSLIMGEMEINDE mit 🧊 💥 🪟 ❌ ⚠️ sowie 🎥 TİTREME/RESİM bekommen sofort einen Kommentar mit Erwähnung → GitHub-App meldet sich. Nachtruhe 00:00–07:00: Etikett `sabah`, gesammelte Nachricht um 07:03 (Kerims Wunsch, nicht ändern). Test: Eintrag `🔔 Deneme bildirimi`.
 - „Hep önde“ NIE periodisch aus-/einschalten (v1.5.6–1.5.8, Verdacht auf Flackern); nur bei echter Verdeckung `Native.raise()`.
 - Lesen: `gh api "repos/kerimbaran91/Vakitler-Protokoll/issues?state=all&per_page=30"` und `.../issues/<n>/comments`.
 - Kerim-PC ist oft aus – fehlende Berichte von dort sind normal. Fehlende Berichte von MUSLIMGEMEINDE sind ein Warnsignal (PC aus / kein Internet / Programm läuft nicht).
