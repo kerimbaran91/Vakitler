@@ -228,9 +228,9 @@ sealed class Sahne : FrameworkElement
         var b = s.Berlin;
         // Kopfzeile
         Yazi.Amiri.Draw(dc, "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ", 30, C.Solid(C.Gold), 250, HeadY);
-        Yazi.Marcellus.Draw(dc, "Muslim-gemeinde Vilsbiburg e.V.", 46, C.Solid(C.Text), 250, HeadY + 47, 0, 1.2);
+        Yazi.Marcellus.Draw(dc, "Muslim Gemeinde Vilsbiburg e.V.", 46, C.Solid(C.Text), 250, HeadY + 47, 0, 1.2);
         var extra = bay ? "   ·   Ramazan Bayramı" : day != null ? $"   ·   Ramazan'ın {day}. günü" : "";
-        Yazi.Mnr(600).Draw(dc, "Merkez Camii · Namaz Vakitleri" + extra, 24, C.Solid(C.Gold), 250, HeadY + 115);
+        Yazi.Mnr(600).Draw(dc, "DITIB Merkez Camii Vilsbiburg" + extra, 24, C.Solid(C.Gold), 250, HeadY + 115);
         Yazi.Tab700.Draw(dc, $"{b:HH}:{b:mm}", 92, C.Solid(C.Text), 1850, 44, 1, 2, 1);
         Yazi.Mnr(600).Draw(dc, L.Miladi(b), 26, C.Solid(C.Text), 1850, 144, 1);
         Yazi.Mnr(400).Draw(dc, L.Hicri(b), 24, C.Solid(C.Gold), 1850, 181, 1);
