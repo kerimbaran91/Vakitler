@@ -67,7 +67,7 @@ jobs:
           Start-Process $exe -ArgumentList "--dump=out\dump_cs.txt" -Wait
           Start-Process $exe -ArgumentList "--ci","--windows=out\windows.txt" -Wait
           $w = Get-Content out\windows.txt -Encoding utf8
-          if ($w[0] -notmatch 'mavi ekran.*0x116' -or $w[1] -notmatch 'düğmesine basılarak.*17:26:50|düğmesine basılarak.*16:26:50' -or $w[2] -notmatch 'uzun basılarak' -or $w[3] -notmatch 'elektrik aniden' -or $w[4] -notmatch 'Windows güncellemesi' -or ($w -match 'GEHEIM') -or -not ($w -match 'çıkarıldı: Deneme \[klavye\]') -or -not ($w -match '^takıldı: ')) { throw "Windows-Ereignis-Test nicht bestanden" }
+          if ($w[0] -notmatch 'mavi ekran.*0x116' -or $w[1] -notmatch 'düğmesine basılarak.*17:26:50|düğmesine basılarak.*16:26:50' -or $w[2] -notmatch 'uzun basılarak' -or $w[3] -notmatch 'elektrik aniden' -or $w[4] -notmatch 'Windows güncellemesi' -or ($w -match 'GEHEIM') -or -not ($w -match 'çıkarıldı: Deneme \[klavye\]') -or -not ($w -match '^takıldı: ') -or -not ($w -match 'Saat testi: tamam')) { throw "Windows-Ereignis-Test nicht bestanden" }
           Start-Process $exe -ArgumentList "--ci","--rapor=out\rapor.md" -Wait
           function Shot($name, $argsList) {
             $p = Start-Process -FilePath $exe -ArgumentList $argsList -PassThru
@@ -228,6 +228,15 @@ jobs:
           $pcNow = Get-Date
           Set-Date -Adjust ([TimeSpan]::FromMinutes(-7)) | Out-Null
           "saat_test: PC-Uhr zeigte $($pcNow.ToString('HH:mm:ss')) (7 Min. vor), echte Zeit $((Get-Date).ToString('HH:mm:ss'))" | Out-File -Append -Encoding utf8 out\shots.txt
+          # Uhr wurde gerade bei laufendem Programm zurückgestellt: Anzeige muss weiter stimmen
+          Start-Sleep -Seconds 8
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $echt = Get-Date
+          $bmp.Save("out\saat_test2.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          "saat_test2: nach Zurückstellen, echte Zeit $($echt.ToString('HH:mm:ss.f'))" | Out-File -Append -Encoding utf8 out\shots.txt
           Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           # Hep önde testi: sehr schnelle Messung (tausende Abfragen/s) statt nur Fotos

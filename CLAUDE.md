@@ -10,7 +10,7 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 
 ## Aufbau
 - `win/` C#-Code (.NET 10, WPF, zeichnet nur mit dem Prozessor – `RenderMode.SoftwareOnly`, unabhängig vom Grafiktreiber):
-  `Prayer.cs` (Zeiten: Diyanet-Tabelle → Vorjahr → Berechnung; Ramazan, Texte, GitHub-Uhr), `Ekran.cs` (Anzeige 1920×1080 skaliert, Fenster),
+  `Prayer.cs` (Zeiten: Diyanet-Tabelle → Vorjahr → Berechnung; Ramazan, Texte), `Saat.cs` (genaue Uhr: PTB über NTP → PC-Uhr; GitHub-Zeit nur ab 30 s Abweichung, sie schwankt selbst bis 10 s – Fehler bis v2.0.3, von Kerim am 25.12.2026 in der Moschee gemessen), `Ekran.cs` (Anzeige 1920×1080 skaliert, Fenster),
   `Cizim.cs` (Schrift, Schatten, wandernder Hintergrund), `Bekci.cs` (Donma-Bekçisi), `Kayit.cs` (Aufnahmen, Anfragen), `Rep.cs` (Protokolle),
   `Services.cs` (Autostart, Tray, Updater), `Program.cs` (Start, Neustart, `Bellek`), `Version.cs` (**AppVersion** – bei jedem Release erhöhen).
 - `win/Gizli.cs` enthält im Repo KEINEN Schlüssel; der Build schreibt das Secret hinein. Nie einen echten Schlüssel eintragen.

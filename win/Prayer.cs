@@ -314,55 +314,6 @@ static class Daily
     }
 }
 
-/// Die Anzeige richtet sich nach der GitHub-Uhrzeit, nicht nach der PC-Uhr.
-static class Clock
-{
-    static readonly List<long> Samples = new(); // Abweichungen in ms (GitHub − PC)
-    static DateTime? _lastSync;
-    static string _lastError;
-    static System.Threading.Timer _t;
-
-    public static void Start() => _t = new System.Threading.Timer(_ => _ = Sync(), null, 3000, 600000);
-
-    static async Task Sync()
-    {
-        try
-        {
-            using var cts = new CancellationTokenSource(15000);
-            using var req = new HttpRequestMessage(HttpMethod.Head, "https://github.com/");
-            var t0 = DateTime.UtcNow;
-            using var r = await Net.Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
-            var t1 = DateTime.UtcNow;
-            if (r.Headers.Date is not { } h) return;
-            if (t1 - t0 > TimeSpan.FromSeconds(5)) return; // zu langsame Antwort, ungenau
-            var server = h.UtcDateTime.AddMilliseconds(500); // Datum hat nur Sekunden
-            lock (Samples)
-            {
-                Samples.Add((long)(server - (t0 + (t1 - t0) / 2)).TotalMilliseconds);
-                if (Samples.Count > 3) Samples.RemoveAt(0);
-                var median = Samples.OrderBy(x => x).ElementAt(Samples.Count / 2);
-                // Unter 2 s gilt die PC-Uhr als genau; kleine Schwankungen (< 1,5 s) nicht übernehmen
-                var target = Math.Abs(median) < 2000 ? 0 : median;
-                if (Math.Abs(target - Prayer.Net.TotalMilliseconds) >= 1500) Prayer.Net = TimeSpan.FromMilliseconds(target);
-                _lastSync = DateTime.Now;
-                _lastError = null;
-            }
-        }
-        catch (Exception e) { _lastError = e.Message; }
-    }
-
-    public static string Report()
-    {
-        lock (Samples)
-        {
-            if (_lastSync == null) return $"GitHub saati alınamadı{(_lastError == null ? "" : $" ({_lastError})")} – PC saati kullanılıyor";
-            var s = (int)Math.Round((Samples.Count == 0 ? 0 : Samples[^1]) / 1000.0, MidpointRounding.AwayFromZero);
-            var a = Math.Abs(s);
-            if (a < 30) return $"doğru (fark {s} sn{(Prayer.Net == TimeSpan.Zero ? "" : ", ekranda düzeltildi")})";
-            return $"⚠️ PC saati {(a >= 120 ? $"{Math.Round(a / 60.0)} dk" : $"{a} sn")} {(s > 0 ? "geri" : "ileri")} – ekran GitHub saatini kullanıyor";
-        }
-    }
-}
 
 static class Net
 {

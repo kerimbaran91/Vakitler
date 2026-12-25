@@ -170,6 +170,6 @@ static class WinTest
             T(wu, 19, 4, ("updateTitle", "2026-12 Kumulatives Update (KB5099999)")),
             T(wu, 19, 4, ("updateTitle", "Security Intelligence-Update KB2267602")),
             T(wu, 20, 2, ("updateTitle", "2026-12 Update"), ("errorCode", "0x80073712")),
-            "", "--- echte Ereignisse dieses Rechners (72 h)", WinOlay.Ozet(72), "", Olay.Gpu(), "", AygitTest());
+            "", "--- echte Ereignisse dieses Rechners (72 h)", WinOlay.Ozet(72), "", Olay.Gpu(), "", AygitTest(), "", Clock.Test());
     }
 }
