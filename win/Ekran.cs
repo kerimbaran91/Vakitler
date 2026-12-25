@@ -259,8 +259,7 @@ sealed class Sahne : FrameworkElement
         Yazi.Mnr(400).Draw(dc, "   ·   ", 26, C.Solid(C.Muted), x + w1, y + (rh - Yazi.Mnr(400).High(26)) / 2);
         Yazi.Mnr(600).Draw(dc, L.De[s.Next], d, C.Solid(C.Muted), x + w1 + w2, y + (rh - Yazi.Mnr(600).High(d)) / 2);
         y += rh + Yazi.Tab700.High(dual ? 104 : 140, 1.05);
-        if (!dual) Yazi.Mnr(600).Draw(dc, "kaldı", 28, C.Solid(C.Muted), cx, y, .5);
-        else
+        if (dual)
         {
             y += 8;
             dc.DrawRectangle(C.Lin(new(NextX + 41, 0), new(NextX + NextW - 41, 0), (0, C.Clear), (.5, C.Gold), (1, C.Clear)), null, new Rect(NextX + 41, y, NextW - 82, 1.5));
@@ -277,7 +276,7 @@ sealed class Sahne : FrameworkElement
 
     static double NextTop(bool dual) => CardY + CardH / 2 - (dual
         ? 43 + 8 + Yazi.Marcellus.High(52) + 2 + Yazi.Amiri.High(30) + Yazi.Tab700.High(104, 1.05) + 8 + 1.5 + 10 + Yazi.Tab700.High(66, 1.05)
-        : 43 + 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36) + Yazi.Tab700.High(140, 1.05) + Yazi.Mnr(600).High(28)) / 2;
+        : 43 + 14 + Yazi.Marcellus.High(60) + 2 + Yazi.Amiri.High(36) + Yazi.Tab700.High(140, 1.05)) / 2;
 
     static (string, string, double) DualText(FastInfo f, Status s, double cx)
     {
