@@ -389,14 +389,14 @@ static class Rep
         return 0;
     }
 
-    /// Offene Anfragen „🎬 Kayıt iste: <PC>“ bzw. „🔄 Yeniden aç: <PC>“ (höchstens 60 Min. alt, jede nur einmal).
-    public static async Task<(int rec, int restart)> Requests(string pc)
+    /// Offene Anfragen „🎬 Kayıt iste: <PC>“, „📷 Resim iste: <PC>“ bzw. „🔄 Yeniden aç: <PC>“ (höchstens 60 Min. alt, jede nur einmal).
+    public static async Task<(int rec, int pic, int restart)> Requests(string pc)
     {
-        int rec = 0, res = 0;
+        int rec = 0, pic = 0, res = 0;
         try
         {
             var r = await Api(HttpMethod.Get, "issues?state=open&per_page=20");
-            if (r.code != 200) return (0, 0);
+            if (r.code != 200) return (0, 0, 0);
             var now = r.date ?? DateTime.UtcNow;
             foreach (var i in JsonDocument.Parse(r.body).RootElement.EnumerateArray())
             {
@@ -404,14 +404,16 @@ static class Rep
                 var n = i.GetProperty("number").GetInt32();
                 if ((now - i.GetProperty("created_at").GetDateTime().ToUniversalTime()).TotalMinutes > 60) continue;
                 if (t == $"🎬 Kayıt iste: {pc}" && n > Math.Max(rec, Prefs.Int("rec_req"))) rec = n;
+                if (t == $"📷 Resim iste: {pc}" && n > Math.Max(pic, Prefs.Int("pic_req"))) pic = n;
                 if (t == $"🔄 Yeniden aç: {pc}" && n > Math.Max(res, Prefs.Int("res_req"))) res = n;
             }
             // Vor der Ausführung merken, damit nie eine Schleife entsteht
             if (res > 0) Prefs.Set("res_req", res);
+            else if (pic > 0) Prefs.Set("pic_req", pic);
             else if (rec > 0) Prefs.Set("rec_req", rec);
         }
         catch { } // offline: beim nächsten Mal
-        return (res > 0 ? 0 : rec, res);
+        return (res > 0 || pic > 0 ? 0 : rec, res > 0 ? 0 : pic, res);
     }
 
     public static async Task Answer(int n, string text)
@@ -493,9 +495,10 @@ static class Rep
     // Videos liegen in Wochen-Zweigen (video-JJJJ-AA-GG = Montag), damit alte Wochen vollständig gelöscht werden können.
     const string Kok = "6b89cddc2ff6b1e78fb20bdf7378c21291af8b4c"; // erster, fast leerer Stand des Protokoll-Repos
 
-    static async Task<string> Upload(byte[] data, string path)
+    public static async Task<string> Upload(byte[] data, string path)
     {
         string up;
+        var ne = path.EndsWith(".avi") ? "video" : "resim";
         try
         {
             var t = Prayer.NowBerlin.Date;
@@ -513,12 +516,12 @@ static class Rep
             if (r.code is 422 or 409)
             {
                 // Datei mit diesem Namen gibt es schon (oder gleichzeitiger Upload): mit Sekunden im Namen erneut
-                path = path.Replace(".avi", $"_{DateTime.Now:HHmmss}.avi");
+                path = path.Insert(path.LastIndexOf('.'), $"_{DateTime.Now:HHmmss}");
                 r = await Api(HttpMethod.Put, $"contents/{path}", new { body.message, body.content, body.branch }, 120);
             }
-            up = r.code == 201 ? $"video: `{path}` ({branch})" : $"video gönderilemedi ({r.code})";
+            up = r.code == 201 ? $"{ne}: `{path}` ({branch})" : $"{ne} gönderilemedi ({r.code})";
         }
-        catch (Exception e) { up = $"video gönderilemedi ({e.Message})"; }
+        catch (Exception e) { up = $"{ne} gönderilemedi ({e.Message})"; }
         Log($"Kayıt: {up}");
         return up;
     }
