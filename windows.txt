@@ -1,0 +1,107 @@
+! BEKLENMEDİK KAPANMA: Windows çöktü (mavi ekran), hata kodu 0x116
+! BEKLENMEDİK KAPANMA: güç düğmesine basılarak zorla kapatıldı (24.12. 16:26:50)
+! BEKLENMEDİK KAPANMA: güç düğmesine uzun basılarak zorla kapatıldı
+! BEKLENMEDİK KAPANMA: hata kodu ve düğme izi yok → elektrik aniden kesildi (fiş, priz, sigorta) veya bilgisayar tamamen kilitlendi
+! Bilgisayar „Neu starten“ komutu aldı. Yapan: Windows güncellemesi (TrustedInstaller.exe)
+! Bilgisayar „Herunterfahren“ komutu aldı. Yapan: biri menüden (StartMenuExperienceHost.exe)
+! Windows güncellemesi kuruldu: 2026-12 Kumulatives Update (KB5099999)
+. Windows güncellemesi kuruldu: Security Intelligence-Update KB2267602
+! Windows güncellemesi BAŞARISIZ: 2026-12 Update (0x80073712)
+
+--- echte Ereignisse dieses Rechners (72 h)
+· 26.12. 05:12:04  Windows açıldı
+· 26.12. 05:15:02  Windows güncellemesi kuruluyor: 9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8
+· 26.12. 05:15:03  Windows güncellemesi kuruldu: 9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8
+· 26.12. 05:15:03  Windows güncellemesi kuruluyor: 9N0DX20HK701-Microsoft.WindowsTerminal
+· 26.12. 05:15:06  Windows güncellemesi kuruldu: 9N0DX20HK701-Microsoft.WindowsTerminal
+· 26.12. 05:15:06  Windows güncellemesi kuruluyor: 9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2
+· 26.12. 05:15:07  Windows güncellemesi kuruldu: 9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2
+· 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2
+· 26.12. 05:15:07  Windows güncellemesi kuruldu: 9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2
+· 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9NBLGGH4RV3K-Microsoft.VCLibs.140.00.UWPDesktop
+· 26.12. 05:15:07  Windows güncellemesi kuruldu: 9NBLGGH4RV3K-Microsoft.VCLibs.140.00.UWPDesktop
+· 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9NBLGGH3FRZM-Microsoft.VCLibs.140.00
+· 26.12. 05:15:08  Windows güncellemesi kuruldu: 9NBLGGH3FRZM-Microsoft.VCLibs.140.00
+· 26.12. 05:15:08  Windows güncellemesi kuruluyor: 9NRZT3Q9R3DL-Microsoft.WindowsAppRuntime.2
+· 26.12. 05:15:09  Windows güncellemesi kuruldu: 9NRZT3Q9R3DL-Microsoft.WindowsAppRuntime.2
+· 26.12. 05:15:09  Windows güncellemesi kuruluyor: 9NBLGGH4R32N-Microsoft.WindowsFeedbackHub
+· 26.12. 05:15:10  Windows güncellemesi kuruldu: 9NBLGGH4R32N-Microsoft.WindowsFeedbackHub
+· 26.12. 05:15:32  Windows güncellemesi kuruluyor: 9NKRJ3SJ9SDG-Microsoft.WindowsAppRuntime.1.8
+· 26.12. 05:15:33  Windows güncellemesi kuruldu: 9NKRJ3SJ9SDG-Microsoft.WindowsAppRuntime.1.8
+· 26.12. 05:15:33  Windows güncellemesi kuruluyor: 9NBLGGH4NNS1-Microsoft.DesktopAppInstaller
+· 26.12. 05:15:34  Windows güncellemesi kuruldu: 9NBLGGH4NNS1-Microsoft.DesktopAppInstaller
+Bekleyen Windows yeniden başlatması yok
+Bilgisayar açık: 0 gün 00:05 (açılış 26.12. 05:11)
+
+Microsoft Hyper-V Video | sürücü 10.0.26100.1150 | 1024x768 1 Hz
+Monitör: HyperVMonitor | bağlı: True
+Sıcaklık (anakart): okunamıyor
+İşlemci: AMD EPYC 9V45 96-Core Processor                 · Model: Virtual Machine
+Ekran kartı hatası (24 saat): 0
+Windows'a göre monitör: ?
+
+--- Aygıtlar: 57
+takıldı: Microsoft NVMe Direct Disk v2 [telefon/bellek]
+çıkarıldı: Deneme [klavye]
+ACPI Module Device [System]
+ACPI x64-based PC [Computer]
+adsız aygıt []
+adsız aygıt []
+adsız aygıt []
+Advanced programmable interrupt controller [System]
+AMD EPYC 9V45 96-Core Processor                 [Processor]
+AMD EPYC 9V45 96-Core Processor                 [Processor]
+AMD EPYC 9V45 96-Core Processor                 [Processor]
+AMD EPYC 9V45 96-Core Processor                 [Processor]
+ASAP NVM Express Controller [SCSIAdapter]
+Communications Port (COM2) [Ports]
+Composite Bus Enumerator [System]
+Generic Monitor (HyperVMonitor) [monitör]
+HID-compliant mouse [fare]
+Hyper-V Virtual Switch Extension Adapter [ağ]
+Microsoft ACPI-Compliant System [System]
+Microsoft Azure Network Adapter [ağ]
+Microsoft Azure Network Adapter Virtual Bus [MultiFunction]
+Microsoft Basic Display Driver [System]
+Microsoft Basic Render Driver [System]
+Microsoft Corporation Virtual Machine [Computer]
+Microsoft Hyper-V Data Exchange [System]
+Microsoft Hyper-V Dynamic Memory [System]
+Microsoft Hyper-V Generation Counter [System]
+Microsoft Hyper-V Guest Shutdown [System]
+Microsoft Hyper-V Heartbeat [System]
+Microsoft Hyper-V Input [giriş aygıtı]
+Microsoft Hyper-V Network Adapter #3 [ağ]
+Microsoft Hyper-V PCI Server [System]
+Microsoft Hyper-V SCSI Controller [SCSIAdapter]
+Microsoft Hyper-V Time Synchronization [System]
+Microsoft Hyper-V Video [ekran kartı]
+Microsoft Hyper-V Virtual Disk Server [System]
+Microsoft Hyper-V Virtual Keyboard [klavye]
+Microsoft Hyper-V Virtual Machine Bus [System]
+Microsoft Hyper-V Virtual Machine Bus Provider [System]
+Microsoft Hyper-V Virtual PCI Bus [System]
+Microsoft Hyper-V Virtual PCI Bus [System]
+Microsoft Hyper-V Virtual PCI Bus [System]
+Microsoft Hyper-V Virtualization Infrastructure Driver [System]
+Microsoft Hypervisor Service [System]
+Microsoft Kernel Debug Network Adapter [ağ]
+Microsoft NVMe Direct Disk v2 [disk]
+Microsoft NVMe Direct Disk v2 [telefon/bellek]
+Microsoft Storage Spaces Controller [SCSIAdapter]
+Microsoft System Management BIOS Driver [System]
+Microsoft Virtual Drive Enumerator [System]
+NDIS Virtual Network Adapter Enumerator [System]
+Plug and Play Software Device Enumerator [System]
+Remote Desktop Device Redirector Bus [System]
+Standard NVM Express Controller [SCSIAdapter]
+System CMOS/real time clock [System]
+UMBus Enumerator [System]
+UMBus Root Bus Enumerator [System]
+Virtual_Disk NVME Premium [disk]
+Volume Manager [System]
+
+--- Saat testi: tamam
+PTB: -0 ms · yedek: 1 ms
+ekran PTB saatine göre doğru (bilgisayar saati 0.0 sn geri, ekran düzeltmesi 0.0 sn, 0 dk önce ölçüldü)
+Hata: 

@@ -1,0 +1,169 @@
+2026-12-26T05:16:57 Başladı v2.0.5 --ci --windows=out\windows.txt
+2026-12-26T05:17:05 Başladı v2.0.5 --ci --rapor=out\rapor.md
+2026-12-26T05:17:07 Başladı v2.0.5 --ci
+2026-12-26T05:17:07 Monitör (Windows'a göre): açık
+2026-12-26T05:17:10 Aygıtlar: 57 tane tanındı
+2026-12-26T05:17:11 Ekran: 1024x768, 1 ekran
+2026-12-26T05:17:11 Etkin pencere: NamazVakitleri
+2026-12-26T05:17:23 Başladı v2.0.5 --ci --test-ramazan
+2026-12-26T05:17:23 Monitör (Windows'a göre): açık
+2026-12-26T05:17:26 Aygıtlar: 57 tane tanındı
+2026-12-26T05:17:27 Ekran: 1024x768, 1 ekran
+2026-12-26T05:17:27 Etkin pencere: NamazVakitleri
+2026-12-26T05:17:37 Başladı v2.0.5 --ci --test-bayram
+2026-12-26T05:17:37 Monitör (Windows'a göre): açık
+2026-12-26T05:17:40 Aygıtlar: 57 tane tanındı
+2026-12-26T05:17:41 Ekran: 1024x768, 1 ekran
+2026-12-26T05:17:41 Etkin pencere: NamazVakitleri
+2026-12-26T05:17:51 Başladı v2.0.5 --ci --test-ramazan --test-saat=13:00
+2026-12-26T05:17:51 Monitör (Windows'a göre): açık
+2026-12-26T05:17:54 Aygıtlar: 57 tane tanındı
+2026-12-26T05:17:55 Ekran: 1024x768, 1 ekran
+2026-12-26T05:17:55 Etkin pencere: NamazVakitleri
+2026-12-26T05:18:05 Başladı v2.0.5 --ci --test-tarih=2027-02-07 --test-saat=20:00
+2026-12-26T05:18:05 Monitör (Windows'a göre): açık
+2026-12-26T05:18:09 Aygıtlar: 57 tane tanındı
+2026-12-26T05:18:10 Ekran: 1024x768, 1 ekran
+2026-12-26T05:18:10 Etkin pencere: NamazVakitleri
+2026-12-26T05:18:19 Başladı v2.0.5 --ci --test-tarih=2027-02-08 --test-saat=13:00
+2026-12-26T05:18:19 Monitör (Windows'a göre): açık
+2026-12-26T05:18:23 Aygıtlar: 57 tane tanındı
+2026-12-26T05:18:24 Ekran: 1024x768, 1 ekran
+2026-12-26T05:18:24 Etkin pencere: NamazVakitleri
+2026-12-26T05:18:33 Başladı v2.0.5 --ci --test-tarih=2027-03-09 --test-saat=10:00
+2026-12-26T05:18:33 Monitör (Windows'a göre): açık
+2026-12-26T05:18:37 Aygıtlar: 57 tane tanındı
+2026-12-26T05:18:38 Ekran: 1024x768, 1 ekran
+2026-12-26T05:18:38 Etkin pencere: NamazVakitleri
+2026-12-26T05:18:47 Başladı v2.0.5 --ci --test-tarih=2027-03-12 --test-saat=10:00
+2026-12-26T05:18:47 Monitör (Windows'a göre): açık
+2026-12-26T05:18:51 Aygıtlar: 57 tane tanındı
+2026-12-26T05:18:52 Ekran: 1024x768, 1 ekran
+2026-12-26T05:18:52 Etkin pencere: NamazVakitleri
+2026-12-26T05:19:01 Başladı v2.0.5 --ci --test-tarih=2026-07-16 --test-saat=22:00
+2026-12-26T05:19:02 Monitör (Windows'a göre): açık
+2026-12-26T05:19:05 Aygıtlar: 57 tane tanındı
+2026-12-26T05:19:06 Ekran: 1024x768, 1 ekran
+2026-12-26T05:19:06 Etkin pencere: NamazVakitleri
+2026-12-26T05:19:15 Başladı v2.0.5 --ci
+2026-12-26T05:19:16 Monitör (Windows'a göre): açık
+2026-12-26T05:19:19 Aygıtlar: 57 tane tanındı
+2026-12-26T05:19:20 Ekran: 1024x768, 1 ekran
+2026-12-26T05:19:20 Etkin pencere: NamazVakitleri
+2026-12-26T05:19:47 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:20:06 🪟 · 26.12. 05:12:04  Windows açıldı
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:02  Windows güncellemesi kuruluyor: 9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:03  Windows güncellemesi kuruldu: 9NSTH9KHZDLQ-Microsoft.UI.Xaml.2.8
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:03  Windows güncellemesi kuruluyor: 9N0DX20HK701-Microsoft.WindowsTerminal
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:06  Windows güncellemesi kuruldu: 9N0DX20HK701-Microsoft.WindowsTerminal
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:06  Windows güncellemesi kuruluyor: 9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruldu: 9MW2LKJ0TPJF-Microsoft.NET.Native.Framework.2.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruldu: 9PLL735RFDSM-Microsoft.NET.Native.Runtime.2.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9NBLGGH4RV3K-Microsoft.VCLibs.140.00.UWPDesktop
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruldu: 9NBLGGH4RV3K-Microsoft.VCLibs.140.00.UWPDesktop
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:07  Windows güncellemesi kuruluyor: 9NBLGGH3FRZM-Microsoft.VCLibs.140.00
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:08  Windows güncellemesi kuruldu: 9NBLGGH3FRZM-Microsoft.VCLibs.140.00
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:08  Windows güncellemesi kuruluyor: 9NRZT3Q9R3DL-Microsoft.WindowsAppRuntime.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:09  Windows güncellemesi kuruldu: 9NRZT3Q9R3DL-Microsoft.WindowsAppRuntime.2
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:09  Windows güncellemesi kuruluyor: 9NBLGGH4R32N-Microsoft.WindowsFeedbackHub
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:10  Windows güncellemesi kuruldu: 9NBLGGH4R32N-Microsoft.WindowsFeedbackHub
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:32  Windows güncellemesi kuruluyor: 9NKRJ3SJ9SDG-Microsoft.WindowsAppRuntime.1.8
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:33  Windows güncellemesi kuruldu: 9NKRJ3SJ9SDG-Microsoft.WindowsAppRuntime.1.8
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:33  Windows güncellemesi kuruluyor: 9NBLGGH4NNS1-Microsoft.DesktopAppInstaller
+2026-12-26T05:20:06 🪟 · 26.12. 05:15:34  Windows güncellemesi kuruldu: 9NBLGGH4NNS1-Microsoft.DesktopAppInstaller
+2026-12-26T05:20:40 Başladı v2.0.5 --ci --test-saat=14:04
+2026-12-26T05:20:41 Monitör (Windows'a göre): açık
+2026-12-26T05:20:44 Aygıtlar: 57 tane tanındı
+2026-12-26T05:20:45 Ekran: 1024x768, 1 ekran
+2026-12-26T05:20:45 Etkin pencere: NamazVakitleri
+2026-12-26T05:21:12 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:22:09 Başladı v2.0.5 --ci --test-tarih=2026-12-23 --test-saat=14:05
+2026-12-26T05:22:09 Monitör (Windows'a göre): açık
+2026-12-26T05:22:12 Aygıtlar: 57 tane tanındı
+2026-12-26T05:22:13 Ekran: 1024x768, 1 ekran
+2026-12-26T05:22:13 Etkin pencere: NamazVakitleri
+2026-12-26T05:22:40 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:22:59 🪟 · 26.12. 05:22:38  Windows güncellemesi kuruluyor: Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.176.0) - Current Channel (Broad)
+2026-12-26T05:23:03 Kayıt başladı: ikindi (öncesinde en uzun çizim: 79 ms)
+2026-12-26T05:23:09 Vakit değişti, sıradaki: aksam
+2026-12-26T05:23:13 Kayıt sırasında en uzun çizim: 92 ms
+2026-12-26T05:23:15 Kayıt bitti: ikindi – temiz, titreme görülmedi (150 kare, en uzun ara 110 ms)
+2026-12-26T05:23:17 Başladı v2.0.5 --ci --test-tarih=2026-12-23 --test-saat=14:05
+2026-12-26T05:23:18 Monitör (Windows'a göre): açık
+2026-12-26T05:23:21 Aygıtlar: 57 tane tanındı
+2026-12-26T05:23:22 Ekran: 1024x768, 1 ekran
+2026-12-26T05:23:22 Etkin pencere: NamazVakitleri
+2026-12-26T05:23:49 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:24:08 🪟 · 26.12. 05:23:06  Windows güncellemesi kuruldu: Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.176.0) - Current Channel (Broad)
+2026-12-26T05:24:11 Kayıt başladı: ikindi (öncesinde en uzun çizim: 68 ms)
+2026-12-26T05:24:18 Vakit değişti, sıradaki: aksam
+2026-12-26T05:24:21 Kayıt sırasında en uzun çizim: 92 ms
+2026-12-26T05:24:24 Kayıt bitti: ikindi – TİTREME: 2.2. saniyede 252 ms, ekranın %40'i (150 kare, en uzun ara 122 ms)
+2026-12-26T05:31:26 Başladı v2.0.5 --ci
+2026-12-26T05:31:26 Monitör (Windows'a göre): açık
+2026-12-26T05:31:29 Saat: ekran düzeltmesi 0.0 → -420.0 sn (PTB)
+2026-12-26T05:31:29 Aygıtlar: 57 tane tanındı
+2026-12-26T05:31:30 Ekran: 1024x768, 1 ekran
+2026-12-26T05:31:30 Etkin pencere: NamazVakitleri
+2026-12-26T05:24:42 Saat: Windows saatini -420.0 sn değiştirdi
+2026-12-26T05:25:07 Başladı v2.0.5 --ci
+2026-12-26T05:25:07 Monitör (Windows'a göre): açık
+2026-12-26T05:25:11 Aygıtlar: 57 tane tanındı
+2026-12-26T05:25:12 Ekran: 1024x768, 1 ekran
+2026-12-26T05:25:12 Etkin pencere: NamazVakitleri
+2026-12-26T05:25:22 Etkin pencere: notepad.exe [Notepad]
+2026-12-26T05:25:39 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:26:37 Etkin pencere: powershell.exe [WindowsForms10.Window.8.app.0.22f0777_r13_ad1]
+2026-12-26T05:26:37 👁 Öne pencere geçti: powershell.exe [WindowsForms10.Window.8.app.0.22f0777_r13_ad1] 500x400
+2026-12-26T05:26:39 Görüntü kontrolü: şu an bakılamıyor (tam ekran değil, önünde pencere var veya kilitli)
+2026-12-26T05:26:42 Vakitler tekrar öne alındı
+2026-12-26T05:26:45 Başladı v2.0.5 --ci --donma-test --bekci-hizli
+2026-12-26T05:26:46 Monitör (Windows'a göre): açık
+2026-12-26T05:26:49 Aygıtlar: 57 tane tanındı
+2026-12-26T05:26:50 Ekran: 1024x768, 1 ekran
+2026-12-26T05:26:50 Etkin pencere: NamazVakitleri
+2026-12-26T05:26:55 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:27:06 Test: görüntü bilerek donduruldu
+2026-12-26T05:27:21 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 560 kare, 0 takılma, en uzun 83 ms)
+2026-12-26T05:27:21 Ekran yeniden çizdiriliyor
+2026-12-26T05:27:28 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-26T05:27:28 Başladı v2.0.5 --ci --bekci-hizli --yeniden
+2026-12-26T05:27:29 Monitör (Windows'a göre): açık
+2026-12-26T05:27:32 Aygıtlar: 57 tane tanındı
+2026-12-26T05:27:33 Ekran: 1024x768, 1 ekran
+2026-12-26T05:27:33 Etkin pencere: NamazVakitleri
+2026-12-26T05:27:38 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:27:38 Yeniden açma düzeltti ✓
+2026-12-26T05:27:41 Başladı v2.0.5 --ci --asili-test --bekci-hizli
+2026-12-26T05:27:41 Monitör (Windows'a göre): açık
+2026-12-26T05:27:44 Aygıtlar: 57 tane tanındı
+2026-12-26T05:27:45 Ekran: 1024x768, 1 ekran
+2026-12-26T05:27:45 Etkin pencere: NamazVakitleri
+2026-12-26T05:27:50 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:28:01 Test: görüntü bilerek donduruldu
+2026-12-26T05:28:17 ⚠️ GÖRÜNTÜ DURDU (monitör: açık, etkin pencere: NamazVakitleri, çizim: 313 kare, 0 takılma, en uzun 82 ms)
+2026-12-26T05:28:17 Ekran yeniden çizdiriliyor
+2026-12-26T05:28:24 Kapanıyor: Yeniden açılıyor: Görüntü durdu
+2026-12-26T05:28:25 Başladı v2.0.5 --ci --bekci-hizli --yeniden
+2026-12-26T05:28:26 Monitör (Windows'a göre): açık
+2026-12-26T05:28:29 Aygıtlar: 57 tane tanındı
+2026-12-26T05:28:30 Ekran: 1024x768, 1 ekran
+2026-12-26T05:28:30 Etkin pencere: NamazVakitleri
+2026-12-26T05:28:35 Görüntü kontrolü: hareketli ✓
+2026-12-26T05:28:35 Yeniden açma düzeltti ✓
+2026-12-26T05:28:41 Başladı v1.5.12 
+2026-12-26T05:28:42 Çizim takıldı: 358 ms
+2026-12-26T05:28:46 Başladı v1.5.12 --ci
+2026-12-26T05:28:46 Önceki çalışma beklenmedik şekilde sona erdi (son sinyal 2026-12-26 05:28:41.733782)
+2026-12-26T05:28:47 Çizim takıldı: 363 ms
+2026-12-26T05:28:50 Ekran: 1024x768, 1 ekran
+2026-12-26T05:28:50 Etkin pencere: NamazVakitleri
+2026-12-26T05:29:01 Başladı v2.0.5 
+2026-12-26T05:29:01 Eski programın ayarları alındı
+2026-12-26T05:29:01 Önceki çalışma beklenmedik şekilde sona erdi (son sinyal 2026-12-26 05:28:41)
+2026-12-26T05:29:01 Güncelleme başarılı: v1.5.12 → v2.0.5
+2026-12-26T05:29:01 Monitör (Windows'a göre): açık
+2026-12-26T05:29:04 Aygıtlar: 57 tane tanındı
+2026-12-26T05:29:05 Ekran: 1024x768, 1 ekran
+2026-12-26T05:29:05 Etkin pencere: NamazVakitleri
