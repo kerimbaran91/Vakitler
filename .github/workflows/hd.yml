@@ -1,0 +1,23 @@
+name: HD resim
+on:
+  push:
+    branches: [hd-resim]
+permissions:
+  contents: write
+jobs:
+  resim:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - shell: bash
+        run: |
+          dotnet publish win/NamazVakitleri.csproj -c Release -o yayin 2>&1 | tail -3
+          mkdir -p sonuc
+          ( cd yayin && ./NamazVakitleri.exe --ci "--render=$(cygpath -w "$GITHUB_WORKSPACE")\\sonuc\\hd.png" ); TZ=Europe/Berlin date > sonuc/zaman.txt
+          ls -la sonuc
+          cd sonuc && git init -q -b hd-sonuc && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "HD resim"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hd-sonuc
