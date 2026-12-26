@@ -187,16 +187,16 @@ jobs:
             $sw = [Diagnostics.Stopwatch]::StartNew(); $new = @()
             while ($sw.Elapsed.TotalSeconds -lt 150) {
               $new = @(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0
-              if (($new -match 'Kayıt: video|Kayıt yapılamadı') -and ($new -match 'Kayıt: resim|Resim çekilemedi')) { break }
+              if ($new -match 'Kayıt: video|Kayıt yapılamadı') { break }
               Start-Sleep -Seconds 1
             }
             Start-Sleep -Seconds 25
             $new = @(Get-Content "$kd\protokol.txt" -Encoding utf8) | Select-Object -Skip $n0
             Stop-Process -Name NamazVakitleri -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
-            $res = ($new | Where-Object { $_ -match 'Kayıt|Rapor|Resim' }) -join "`n"
+            $res = ($new | Where-Object { $_ -match 'Kayıt|Rapor' }) -join "`n"
             "== kayit_istegi`n$res" | Out-File -Append -Encoding utf8 out\shots.txt
-            if (@($new -match 'isteği alındı').Count -ne 2 -or $res -notmatch 'Kayıt: resim: ' -or $res -notmatch 'Kayıt: video: ') { throw "Kayıt isteği testi nicht bestanden: $res" }
+            if (@($new -match 'isteği alındı').Count -ne 1 -or $res -notmatch 'Kayıt: video: ') { throw "Kayıt isteği testi nicht bestanden: $res" }
           }
           # Uzaktan yeniden açma testi: offener Eintrag "🔄 Yeniden aç: TEST"
           if ("$env:MSG".Contains("[yenidentest]")) {

@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 
 namespace Vakit;
 
-/// Liest den Bildschirm aus, so wie Windows ihn zeichnet: verkleinert (480×270) oder in anderer Größe.
+/// Liest den Bildschirm verkleinert aus (480×270) – so, wie Windows ihn zeichnet.
 sealed class Kamera : IDisposable
 {
     public const int W = 480, H = 270;
@@ -27,16 +27,14 @@ sealed class Kamera : IDisposable
     [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int sw, int sh, uint rop);
 
     readonly IntPtr _screen, _mem, _bmp, _old, _bits;
-    readonly int _w, _h, _satir;
-    public Kamera(int w = W, int h = H)
+    public Kamera()
     {
-        (_w, _h, _satir) = (w, h, (w * 3 + 3) & ~3);
         _screen = GetDC(IntPtr.Zero);
         _mem = CreateCompatibleDC(_screen);
         var bi = new byte[40];
         BitConverter.GetBytes(40).CopyTo(bi, 0);
-        BitConverter.GetBytes(w).CopyTo(bi, 4);
-        BitConverter.GetBytes(-h).CopyTo(bi, 8);
+        BitConverter.GetBytes(W).CopyTo(bi, 4);
+        BitConverter.GetBytes(-H).CopyTo(bi, 8);
         bi[12] = 1;
         bi[14] = 24;
         _bmp = CreateDIBSection(_mem, bi, 0, out _bits, IntPtr.Zero, 0);
@@ -46,24 +44,11 @@ sealed class Kamera : IDisposable
     }
     public byte[] Bild()
     {
-        if (!StretchBlt(_mem, 0, 0, _w, _h, _screen, 0, 0, Native.GetSystemMetrics(0), Native.GetSystemMetrics(1), 0x00CC0020)) return null;
+        if (!StretchBlt(_mem, 0, 0, W, H, _screen, 0, 0, Native.GetSystemMetrics(0), Native.GetSystemMetrics(1), 0x00CC0020)) return null;
         GdiFlush();
-        var b = new byte[_satir * _h];
+        var b = new byte[W * H * 3];
         Marshal.Copy(_bits, b, 0, b.Length);
         return b;
-    }
-
-    /// Ein einzelnes, scharfes Bild in voller Bildschirmgröße (PNG)
-    public static (byte[] png, int w, int h) Foto()
-    {
-        int w = Native.GetSystemMetrics(0), h = Native.GetSystemMetrics(1);
-        using var k = new Kamera(w, h);
-        var b = k.Bild() ?? throw new InvalidOperationException("Ekran okunamadı");
-        var e = new PngBitmapEncoder();
-        e.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr24, null, b, k._satir)));
-        using var ms = new MemoryStream();
-        e.Save(ms);
-        return (ms.ToArray(), w, h);
     }
     public void Dispose()
     {
@@ -106,24 +91,19 @@ static class Kayit
         catch { }
     }
 
-    /// Anfragen aus dem Protokoll-Repo: Aufnahme, Foto oder Neustart
+    /// Anfragen aus dem Protokoll-Repo: Aufnahme oder Neustart
     static async Task Istek(string pc)
     {
         // Kurz vor einem Vakit nicht: die automatische Aufnahme hat Vorrang
         if (Active || Prayer.Status().SecsLeft < 120 || Interlocked.Exchange(ref _asking, 1) == 1) return;
         try
         {
-            var (rec, pic, res) = await Rep.Requests(pc);
+            var (rec, res) = await Rep.Requests(pc);
             if (res > 0)
             {
                 Rep.Log($"Yeniden açma isteği alındı: #{res}");
                 Prefs.Set("res_wait", res);
                 Program.Restart("Uzaktan yeniden açma isteği");
-            }
-            else if (pic > 0)
-            {
-                Rep.Log($"Resim isteği alındı: #{pic}");
-                await Rep.Answer(pic, Ekran.Full ? await Foto() : "Resim çekilmedi: program tam ekranda değil.");
             }
             else if (rec > 0)
             {
@@ -134,21 +114,6 @@ static class Kayit
         }
         catch (Exception e) { Rep.Log($"İstek hatası: {e.Message}"); }
         finally { _asking = 0; }
-    }
-
-    static async Task<string> Foto()
-    {
-        try
-        {
-            var at = Prayer.NowBerlin;
-            var (png, w, h) = await Task.Factory.StartNew(() =>
-            {
-                try { return Kamera.Foto(); }
-                finally { System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-            return $"{w}x{h}, çekildi: {at:HH:mm:ss}\n\n{await Rep.Upload(png, $"kayit/{at:yyyy-MM-dd_HH-mm}_resim.png")}";
-        }
-        catch (Exception e) { Rep.Log($"Resim çekilemedi: {e.Message}"); return $"Resim çekilemedi: {e.Message}"; }
     }
 
     static async Task Run(string vakit, DateTime at, int request)
