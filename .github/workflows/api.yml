@@ -1,0 +1,16 @@
+name: Diyanet API denemesi
+on:
+  push:
+    branches: [api-deneme]
+permissions:
+  contents: read
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          DU: ${{ secrets.DIYANET_USER }}
+          DP: ${{ secrets.DIYANET_PASS }}
+        run: python3 tool/api_deneme.py
