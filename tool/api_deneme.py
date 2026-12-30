@@ -19,15 +19,10 @@ def al(path, data=None, tok=None, ham=False):
     try: return k, json.loads(t)
     except Exception: return k, t[:300]
 yaz('## 0. Bilgiler:', 'kullanıcı adı', 'var' if U else 'YOK', '· şifre', 'var' if P else 'YOK')
-k, t = al('/', ham=True)
-print('ANA SAYFA', k)
-print(re.sub(r'\n\s*\n+', '\n', html.unescape(re.sub(r'<[^>]+>', '\n', re.sub(r'(?s)<(script|style).*?</\1>', '', t))))[:7000])
-print('BAGLANTILAR', sorted(set(re.findall(r'href="([^"]+)"', t))))
-for s in ('/swagger/v1/swagger.json', '/openapi/v1.json', '/swagger/index.html', '/scalar/v1'):
-    k, j = al(s); print('DOK', s, k)
-    if isinstance(j, dict) and 'paths' in j:
-        for p, v in j['paths'].items(): print('  ', ','.join(v).upper(), p, [x.get('name') for m in v.values() if isinstance(m, dict) for x in m.get('parameters', [])])
-        break
+k, j = al('/openapi/v1.json')
+o = j['paths']['/api/PrayerTime/DateRange']['post']; print('DR', json.dumps(o, ensure_ascii=False)[:900])
+for n, v in j['components']['schemas'].items():
+    if 'Range' in n: print('SEMA', n, json.dumps(v)[:500])
 yaz('## 1. Giriş')
 tok = None
 for p in ('/Auth/Login', '/api/Auth/Login'):
@@ -45,18 +40,16 @@ def gun(x):
         s = str(x.get(n) or '')
         if m := re.match(r'(\d\d)\.(\d\d)\.(\d{4})', s): return f'{m[3]}-{m[2]}-{m[1]}'
         if m := re.match(r'\d{4}-\d\d-\d\d', s): return m[0]
-for ad in ('Daily', 'Monthly'):
-    k, j = al(f'/api/PrayerTime/{ad}/10518', tok=tok)
+def aralik(a, b):
+    k, j = al('/api/PrayerTime/DateRange', {'cityId': 10518, 'startDate': a, 'endDate': b}, tok)
     d = j.get('data') if isinstance(j, dict) else None
-    yaz(f'## 2. {ad} – Vilsbiburg (10518):', k, '' if d else str(j)[:300])
-    if not d: continue
-    d = d if isinstance(d, list) else [d]
-    print('ORNEK', json.dumps(d[0], ensure_ascii=False)[:900])
-    n = f = 0; yok = []
-    for x in d:
-        g = gun(x); a = [str(x.get(v))[:5] for v in V]; b = tablo.get(g, {}).get('t')
-        if not b: yok.append(g); continue
-        n += 1; m = [(v, p, q) for v, p, q in zip(V, a, b) if p != q]; f += len(m)
-        yaz(g, ' '.join(a), '✅' if not m else f'❌ {m}')
-    yaz(f'**{ad}: {n} gün, {n*6} vakit karşılaştırıldı, {f} fark**' + (f', tabloda olmayan: {yok}' if yok else ''))
-k, j = al('/api/Quota/My', tok=tok); print('KOTA SONRA', k, json.dumps(j, ensure_ascii=False)[:3500])
+    if not d: yaz(f'❌ {a} – {b}: {k}', json.dumps(j, ensure_ascii=False)[:400]); return
+    r = {gun(x): ([str(x.get(v))[:5] for v in V], x.get('hijriDateLong')) for x in d}
+    n = [g for g in r if g in tablo]
+    f = [(g, r[g][0], tablo[g]['t']) for g in n if r[g][0] != tablo[g]['t']]
+    h = [(g, r[g][1], tablo[g]['hicri']) for g in n if r[g][1] != tablo[g]['hicri']]
+    yaz(f'**{a} – {b}: API {len(r)} gün verdi ({min(r)} … {max(r)}), {len(n)} gün / {len(n)*6} vakit karşılaştırıldı, {len(f)} gün farklı, hicri {len(h)} farklı**')
+    print('FARK', f[:12], 'HICRI', h[:5])
+aralik('2027-01-01', '2027-12-31')
+aralik('2028-01-01', '2028-12-31')
+k, j = al('/api/Quota/My', tok=tok); print('KOTA', json.dumps(j, ensure_ascii=False)[:2500])
