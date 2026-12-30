@@ -1,6 +1,6 @@
 name: Diyanet vakitleri
 
-# Her gün Diyanet'in Vilsbiburg tablosuna bakar. Yeni yıl / düzeltme varsa
+# Her gün Diyanet'in resmi API'sinden Vilsbiburg vakitlerini alır (tek kaynak). Yeni yıl / düzeltme varsa
 # programa ekler, sürümü yükseltir ve otomatik güncelleme olarak yayınlar.
 on:
   schedule:
