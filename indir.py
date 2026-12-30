@@ -64,11 +64,10 @@ for z in pathlib.Path('sehirler.txt').read_text(encoding='utf-8').splitlines():
     n = (datetime.date.fromisoformat(ks[-1]) - datetime.date.fromisoformat(ks[0])).days + 1
     if n != len(ks): sys.exit(f'Eksik gün var: {n} yerine {len(ks)}')
     p.write_text(json.dumps({'id': C['id'], 'gunler': {k: neu[k] for k in ks}}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    e = {'id': C['id'], 'ad': C['name'].title() if C['name'].isascii() else C['name'], 'il': S['name'], 'ulke': L['name'], 'zone': zone, 'son': ks[-1]}
+    det = al(f"/api/Place/CityDetail/{C['id']}")
+    print('DETAY', json.dumps(det, ensure_ascii=False)[:600])
+    kible = float(str(det.get('geographicQiblaAngle') or det['qiblaAngle']).replace(',', '.'))
+    e = {'id': C['id'], 'kible': round(kible, 2), 'ad': C['name'].title() if C['name'].isascii() else C['name'], 'il': S['name'], 'ulke': L['name'], 'zone': zone, 'son': ks[-1]}
     liste = [x for x in liste if x['id'] != C['id']] + [e]
     print('TAMAM', e, len(ks), 'gün', ks[0], ks[-1], neu[heute.isoformat()])
 lp.write_text(json.dumps(sorted(liste, key=lambda x: x['ad']), ensure_ascii=False, indent=0), encoding='utf-8')
-try:
-    k = al('/api/UserQuota') if os.environ.get('KOTA') else None
-    if k: print('KOTA', json.dumps(k, ensure_ascii=False)[:2500])
-except Exception as e: print('Kota okunamadı', type(e).__name__)
