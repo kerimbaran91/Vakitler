@@ -19,7 +19,7 @@ Lieber gar nichts ändern als etwas Riskantes veröffentlichen.
 - **Warum C#:** Am 23.12.2026 23:14 blieb das Bild in der Moschee stehen (Flutter-Programm zeichnete weiter, Bild kam nicht mehr an; Neustart half). Verdacht: bekannter Flutter-Windows-Fehler, nicht bewiesen.
 - **Zurück zum alten Programm:** Workflow `geri-don.yml` starten (dauert ca. 1 Min., veröffentlicht die fertige Flutter-Fassung v2.9.0 aus Branch `geri`; Quelltext Branch `flutter`). Danach muss C# mit v3.0.0 weitergehen.
 - Testschalter: `--ci --test-tarih= --test-saat= --test-ramazan --test-bayram --render=datei.png --rapor=datei.md --dump= --hiz=60 --bellek --donma-test --asili-test --bekci-hizli --istek-test`.
-- `assets/diyanet/*.json`, `assets/diyanet_vakitler.json`: Diyanet-Jahrestabelle Vilsbiburg (ID 10518), gepflegt von `.github/workflows/diyanet.yml` (täglich, bei Änderung automatisches Patch-Release).
+- `assets/diyanet/*.json`, `assets/diyanet_vakitler.json`: Diyanet-Jahrestabelle Vilsbiburg (ID 10518), gepflegt von `.github/workflows/diyanet.yml` (täglich, bei Änderung automatisches Patch-Release). Seit 30.12.2026 zwei Quellen (`tool/diyanet.py`): Webseite + amtliche API Awqat Salah (Secrets `DIYANET_USER`/`DIYANET_PASS`, nie ausgeben, nie ins Programm). Jede Änderung wird mit der API geprüft; Widerspruch → nichts ändern, Lauf schlägt fehl. Fällt die Webseite aus, liefert die API das Folgejahr.
 - `tool/setup.iss` (Inno-Installer, /SPLASH=1 = schwarzer Hinweis beim Update).
 - `.github/workflows/csharp.yml` („Uzun test“): Dauertest in Full-HD, Ergebnis im Branch `uzun-test`; vor größeren Änderungen am Zeichnen laufen lassen.
 - `.github/workflows/build.yml`: baut auf windows-latest, Screenshots (normal, Ramazan, Bayram, Datumstests, Update-Bildschirm),

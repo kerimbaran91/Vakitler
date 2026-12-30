@@ -19,6 +19,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Diyanet tablosunu indir
         id: dl
+        env:
+          DIYANET_USER: ${{ secrets.DIYANET_USER }}
+          DIYANET_PASS: ${{ secrets.DIYANET_PASS }}
         run: python3 tool/diyanet.py
       - name: Değiştiyse kaydet ve sürümü yükselt
         if: steps.dl.outputs.changed == 'true'
