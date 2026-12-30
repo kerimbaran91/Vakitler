@@ -1,0 +1,23 @@
+name: Şehir vakitleri (Seyahat Modu)
+on:
+  push:
+    branches: [sehirler]
+    paths: [sehirler.txt, indir.py, .github/workflows/sehirler.yml]
+permissions:
+  contents: write
+concurrency:
+  group: sehirler
+jobs:
+  indir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          DIYANET_USER: ${{ secrets.DIYANET_USER }}
+          DIYANET_PASS: ${{ secrets.DIYANET_PASS }}
+        run: python3 indir.py
+      - run: |
+          git config user.name "Vakitler"
+          git config user.email "noreply@users.noreply.github.com"
+          git add sehirler
+          git diff --cached --quiet || { git commit -m "Şehir vakitleri güncellendi"; git push; }
